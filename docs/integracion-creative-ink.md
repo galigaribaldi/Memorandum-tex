@@ -360,7 +360,7 @@ c := client.New(client.Options{
         {ID: "otro", IndexURL: "https://…/catalog/v1/index.json", PublicKeys: nil}, // tercero sin clave = "sin firma"
     },
     HTTP:      httpClient,      // Creative-Ink: timeouts y proxy (http.ProxyFromEnvironment)
-    CacheDir:  cacheDir,        // Creative-Ink decide (p. ej. <UserConfigDir>/creative-ink/cache/catalog)
+    CacheDir:  cacheDir,        // Creative-Ink decide: su caché privada (os.UserCacheDir()/creative-ink/catalog), §12.2.1
     UserAgent: "creative-ink/<versión>",
 })
 
@@ -477,9 +477,15 @@ estado.
    - **Prioridad:** independiente del catálogo; conviene hacerlo primero (respuesta 7 de §12.2).
 3. **Sin `--shell-escape`:** las plantillas con `shellEscape: true` se **bloquean** (`compat` devuelve `blocked`).
    La regla de confianza de Creative-Ink no sirve aquí, porque una carpeta sin `.latexmkrc` ya es de confianza.
+   **La barrera real es Creative-Ink** (decisión del 2026-11-15): compila **todo** proyecto del catálogo (oficial o de
+   terceros, reconocido por su origen en `.creative-ink-meta`) con `-no-shell-escape`. `compat` y `SafeExtract` solo
+   miran el campo declarado `shellEscape`; un bundle de terceros con `\write18` y `shellEscape: false` hoy pasa
+   (V39 solo se aplica a las carpetas de este repositorio, ver §12.5).
 4. **Nada se ejecuta al descargar ni al crear el proyecto.** Un proyecto creado desde el catálogo **no se compila
-   automáticamente al crearse**, aunque `compile.auto` esté activado. La primera compilación la pide el usuario y
-   pasa por el Scheduler y las reglas de confianza.
+   automáticamente al crearse** (por defecto), aunque `compile.auto` esté activado. Creative-Ink muestra un aviso: se
+   compila a mano (⌘S, botón Compilar o `ci compile …`) o se activa la compilación automática para ese proyecto
+   (`ci config autocompile on --project`). La primera compilación pasa por el Scheduler y las reglas de confianza.
+   Los proyectos de **catálogos de terceros** solo se compilan desde la Terminal CI, siempre (§12.3 bis 3).
 5. **Extracción con `bundle.SafeExtract`:** nunca con un unzip propio ni con la shell. La librería también rechaza
    las entradas que solo difieren en mayúsculas (B10), que en macOS y Windows se sobrescribirían.
 6. **Firma (contrato §7.1):** `client` verifica la firma Ed25519 de cada JSON del catálogo oficial con la clave fija
@@ -498,7 +504,8 @@ estado.
 11. **La vista previa en PDF es contenido externo que dibuja PDF.js** (recomendación del 2026-11-15).
     - **Antes de mostrarla:** se verifica siempre su `sha256` (lo hará `client`).
     - **Catálogo oficial:** la firma garantiza que el PDF salió de nuestra CI.
-    - **Catálogos de terceros sin firma:** se recomienda **no mostrar** su `previewPdf`, o avisar antes. Un PDF
+    - **Catálogos de terceros:** Creative-Ink **solo** muestra su `previewPdf` cuando el usuario lo pide
+      expresamente (`ci templates preview <id>` o el botón del asistente), y con un aviso si la fuente es "sin firma". Un PDF
       malicioso es un vector conocido contra los visores, y es justo el riesgo de "JavaScript ajeno en el WebView" que
       ya señala la §4.3.4 del MAP de Creative-Ink.
 
@@ -610,9 +617,16 @@ Casillas de seguimiento (se marcan con fecha al cerrar):
 
 ### 12.2 Respuestas del programador a las preguntas del agente de Creative-Ink (2026-11-11)
 
-1. **Dónde se guardan las descargadas:** en un directorio **del usuario**, por ejemplo
-   `<UserConfigDir>/creative-ink/catalog/<fuente>/<id>/`. Nunca en `.creative-ink/templates/` del repositorio: en uno
-   compartido, una cuenta inyectaría archivos a las demás. La ruta final la decide Creative-Ink.
+1. **Dónde se guardan las descargadas** (~~`<UserConfigDir>/creative-ink/catalog/<fuente>/<id>/`~~, **sustituido
+   el 2026-11-15 por la decisión de Creative-Ink**, ver §12.5):
+   - **Oficial:** una sola versión "maestra" por plantilla en **`<repo>/plantillas-Memorandum-tex/<id>/`**, visible
+     en el Finder. La app nunca la abre como proyecto; crear un proyecto **copia** la maestra.
+   - **Terceros:** `<repo>/plantillas-externas/<fuente>/<id>/`, con `<fuente>` derivado de la URL
+     (`github-com-fulano`), **nunca** del `source.id` del catálogo.
+   - **El riesgo del repositorio compartido** (una cuenta podría alterar la maestra de otra) lo cubre la
+     verificación: cada usuario guarda el **zip verificado** en su caché privada (`os.UserCacheDir()`) y comprueba la
+     maestra contra él antes de copiarla. Si no coincide, el proyecto se crea desde el zip y la maestra no se toca.
+   - `CacheDir` de `client` es esa caché privada (no `<UserConfigDir>`).
 2. **La red solo bajo demanda:** prohibidas las consultas autónomas. La red se usa solo cuando el usuario ejecuta
    `ci templates …` ("nada se instala de golpe").
 3. **`shellEscape: true` bloqueado en v1:** sí. El contrato lo prohíbe y `compat` devuelve `blocked`.
@@ -624,8 +638,8 @@ Casillas de seguimiento (se marcan con fecha al cerrar):
 6. **Versiones:** `versions.json` guarda el historial publicado.
    - **Al actualizar:** `templates update` descarga la versión nueva al catálogo local.
    - **Proyectos ya creados:** **nunca** se modifican.
-   - **Si conviven varias versiones localmente:** lo decide Creative-Ink. La librería permite pedir una versión
-     concreta.
+   - **Si conviven varias versiones localmente:** **no** (Creative-Ink, 2026-11-15): una sola maestra; actualizar la
+     sustituye entera (copia aparte + `os.Rename`). La librería puede seguir permitiendo pedir una versión concreta.
 7. **La confianza automática se limita a las plantillas propias del usuario:** sí, y **es lo primero** (§8.2).
 8. **Galería en la interfaz:** queda para la fase opcional C6; la primera versión es solo la Terminal CI.
 
@@ -660,6 +674,35 @@ Decisiones del programador:
 3. **Catálogos de terceros:** solo se compilan desde la Terminal CI. No cambia la librería, y el `preview.pdf` debe ser
    opcional.
 
+### 12.5 Decisiones de Creative-Ink del 2026-11-15 y del 2026-12-13 (pendientes del lado de Memorandum-tex)
+
+Revisión del agente de Creative-Ink (2026-12-13) sobre `DEV-feat-Contrato-Plantillas` (`89b5282`) y decisiones del
+programador. Fuente: `Creative-Ink/docs/MAP.md` §4.8.
+
+1. **Sin `.creative-ink-meta` en el bundle (decidido el 2026-12-13).** Hoy el bundle lo **exige** (`build.go`,
+   `extract.go` B6/B7: "exactamente `{version, mainFile}`"). Pasa a estar **prohibido**, como `.latexmkrc`: Creative-Ink
+   escribe el suyo (archivo principal + origen del catálogo). El archivo principal sale del manifiesto
+   (`build.main` o equivalente). Hay que actualizar el contrato (B6/B7 y la lista de archivos permitidos),
+   `bundle.Build`, `SafeExtract`, `bundles/cases.json` (el caso "sin meta" pasa a ser el válido y "con meta" a
+   rechazado) y los fixtures.
+2. **Ruta de lo descargado:** §12.2.1 reescrita (maestra en el repositorio, zip verificado en la caché privada).
+   `client` debe **devolver o conservar el zip verificado** y ofrecer una función que compruebe una carpeta ya
+   extraída contra él (lista de archivos y `sha256` de cada uno).
+3. **`DIR=` lo quita Creative-Ink** antes de llamar a `params.ParseAssignments` (decidido el 2026-12-13). El contrato
+   no cambia; basta con no usar nunca `DIR` como clave de parámetro (las claves empiezan en minúscula, V13).
+4. **No compilar al crear** (decidido el 2026-12-13): por defecto no, con un aviso (ver §8.4).
+5. **`source.id` es solo informativo:** la carpeta local de un catálogo de terceros la decide Creative-Ink a partir
+   de la URL.
+6. **`-no-shell-escape`** en Creative-Ink para todo proyecto del catálogo (§8.3). Se pide además, como defensa en
+   profundidad, que `SafeExtract` aplique la regla de V39 (`\write18`, minted, externalización de TikZ) a los
+   `.tex`/`.sty`/`.cls` del bundle.
+7. **`requires.creativeInk`:** Creative-Ink será `1.0.0`. Se pide un fixture con `>=2.0.0` (y un test de `compat` con
+   `InkVersion: "1.0.0"`); los ejemplos del contrato pueden pasar a `>=1.0.0`.
+8. **`compat` con detección fallida:** con `Env` vacío hoy da `ready`. Se pide distinguir "no detectado" de
+   "compatible" (p. ej. estado `unknown`).
+9. **Pendientes para el paso 6–7 de M2:** antirretroceso del índice (`generatedAt`), vínculo firma ↔ id/versión,
+   verificación también desde la caché, revocación de versiones y de `keyId`, `ValidateIndex` y `ValidateVersions`.
+
 ### 12.4 Rediseño de UI/UX de Creative-Ink (`DEV-feat-UX-Editor`), decidido por el programador el 2026-11-11
 
 No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el mismo mensaje:
@@ -682,7 +725,8 @@ No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el m
 - No ejecutar `tlmgr`, compiladores ni nada que sugiera `compat.Hints`: solo se muestra el comando.
 - No confiar automáticamente en nada descargado, ni en plantillas que no sean propias del usuario.
 - No compilar con `--shell-escape` nada que venga del catálogo.
-- No compilar automáticamente un proyecto recién creado desde el catálogo.
+- No compilar automáticamente un proyecto recién creado desde el catálogo (por defecto; se avisa cómo compilar o
+  activar `compile.auto` para el proyecto).
 - No consultar la red en segundo plano.
 - No subir un `replace` en el `go.mod`: se usa un `go.work` local.
 
@@ -756,3 +800,9 @@ No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el m
     (contrato §6.1). Es un asset de la Release, opcional, y lo cubre la firma del JSON.
   - **Implementación:** ya en `pkg/contract` (V17 y V19).
   - **Nota de seguridad:** no mostrar el PDF de catálogos sin firma (§8.11).
+- **2026-12-13 (revisión del agente de Creative-Ink y decisiones del programador):**
+  - **Reescritos:** §8.3 (`-no-shell-escape` como barrera real), §8.4 (no compilar al crear, con aviso), §8.11
+    (vista previa de terceros solo al pedirla), §12.2.1 (maestra en el repositorio, zip en la caché privada) y §12.2.6
+    (una sola versión local).
+  - **Nueva §12.5:** sin `.creative-ink-meta` en el bundle, `DIR=` filtrado por Creative-Ink, `source.id` informativo,
+    V39 en `SafeExtract`, fixture `>=2.0.0`, `compat` con detección fallida y lo pendiente para `catalogtest`/`client`.
