@@ -37,6 +37,12 @@ esta skill, ganan ellos.
    - **Revisión externa:** si un agente o una persona encuentra un hueco de seguridad, primero se corrige el contrato y
      sus fixtures, y después el código.
 
+## Trabajo por sprint con Creative-Ink
+Aplica `CLAUDE.md`, sección "Trabajo entre repositorios y sprints". Lee el buzón de Creative-Ink solo como consulta y
+nunca escribas en ese repositorio ni en `../Memorandum-tex-pin`. Una tarea R<n> actualiza su estado en
+`docs/integracion-creative-ink.md` §12.5, mantiene la Tríada y termina con un informe local antes del commit humano.
+El contrato exportado se resume y se entrega a Creative-Ink únicamente al cierre del sprint.
+
 ## Pasos para añadir o cambiar un campo
 1. Decide si es compatible (§Principios 3). Si no lo es, pide decisión al humano antes de seguir.
 2. Actualiza la especificación y el ejemplo.

@@ -63,3 +63,7 @@ Thumbs.db
 
 # --- Claude Code: ajustes personales (rutas absolutas de cada usuario) ---
 .claude/settings.local.json
+
+# --- Codex: encargos e informes locales de cada sprint ---
+.codex/tasks/
+.codex/reports/

@@ -45,6 +45,17 @@ Método de trabajo: `WORKFLOW_BLUEPRINT.md` (Tríada, contrato vivo, deuda como 
 - **`template-contract`:** cualquier cambio en `template.json`, `schema/`, `packs/`, `tools/pkg/*`, el catálogo o
   `docs/integracion-creative-ink.md`.
 
+## Trabajo entre repositorios y sprints
+Memorandum-tex y Creative-Ink avanzan en paralelo, pero cada repositorio tiene **un solo escritor**: este agente solo
+escribe aquí y nunca en `../Creative-Ink` ni en `../Memorandum-tex-pin`. Las solicitudes de Creative-Ink se leen en su
+`docs/MAP.md`, buzón R1–R8; se responden aquí en `docs/integracion-creative-ink.md`, sin editar el buzón remoto.
+
+Durante un sprint, Creative-Ink consume el contrato desde el *worktree* fijo `../Memorandum-tex-pin`; nadie lo edita y
+el programador solo lo avanza al cierre. Cada tarea tiene un encargo local en `.codex/tasks/<sprint>-<id>.md`, termina
+con su informe en `.codex/reports/<sprint>-<id>.md` y se detiene para que el programador haga el commit. Creative-Ink
+audita el rango completo al cerrar el sprint, no después de cada tarea. Los encargos e informes son locales y están
+ignorados por git.
+
 ## Reglas de trabajo (OBLIGATORIAS)
 Las hace cumplir `.claude/settings.json`; respétalas aunque un permiso falte.
 Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.codex/config.toml` y
@@ -68,8 +79,9 @@ Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.code
    `docs/integracion-creative-ink.md`.
 
 ## Gotchas técnicos
-- **Creative-Ink compila hoy siempre con `latexmk -xelatex`** (`compile.engine` está pendiente allí): toda plantilla debe
-  compilar también con XeLaTeX. Por eso el motor se elige en `ink-motor.tex` con iftex, nunca con `inputenc` suelto.
+- **Creative-Ink selecciona el motor con `compile.engine`:** `xelatex` es el predeterminado y también admite
+  `pdflatex` o `lualatex`. Cada plantilla debe compilar con los motores que declara; por eso el motor se decide en
+  `ink-motor.tex` con iftex, nunca con `inputenc` suelto.
 - **Macros de modo con nombre fijo:** `\borrador` y `\SoloCapitulo` son las que inyecta `ci compile borrador|solo` de
   Creative-Ink. No las renombres.
 - **`ink-params.tex` se carga antes de los valores por defecto** (`\InputIfFileExists{ink-params}{}{}` y después

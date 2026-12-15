@@ -18,6 +18,9 @@ acciones prohibidas de Git, publicación o borrado salvo que el propio usuario c
    `.claude/skills/template-contract/SKILL.md` completo.
 6. Comprueba cambios existentes y preserva siempre el trabajo del usuario.
 
+Para trabajo coordinado con Creative-Ink, aplica además `CLAUDE.md`, sección "Trabajo entre repositorios y sprints":
+un solo escritor por repositorio, buzón de solo lectura, contrato congelado durante el sprint y auditoría al cierre.
+
 La lectura y el análisis solicitados por el usuario autorizan inspección de solo lectura. Crear o modificar archivos
 requiere que la solicitud incluya expresamente una implementación o cambio. No conviertas una revisión o diagnóstico
 en una modificación.

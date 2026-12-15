@@ -27,6 +27,8 @@ Memorandum-tex/
 ├── .codex/
 │   ├── config.toml                ← workspace-write; aprobaciones siempre dirigidas al usuario; red desactivada
 │   ├── rules/project.rules        ← bloquea borrados, mutaciones Git, compilación, instalación y publicación
+│   ├── tasks/                     ← encargos locales por sprint, ignorados por git
+│   ├── reports/                   ← informes locales por tarea y cierre, ignorados por git
 │   └── README.md                  ← alcance, activación por confianza y límites de la defensa mecánica
 ├── docs/
 │   ├── MAP.md                     ← este archivo
@@ -237,6 +239,9 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
     Consecuencia: sus manifiestos pueden no traer `preview.pdf`, así que el campo debe ser **opcional**.
 
 ### Plan por fases
+- **Sprint S1 (2026-12-14):** trabajo coordinado mediante el buzón R1–R8 de Creative-Ink. Un solo escritor por
+  repositorio, contrato congelado en `../Memorandum-tex-pin` durante el sprint y auditoría externa al cierre. Cada
+  solicitud se implementa y verifica por separado; el programador hace cada commit antes de iniciar la siguiente.
 - [x] **M0 — Gobierno** (`DEV-feat-Contrato-Plantillas`, hecho el 2026-11-10, commits `f83dcf8`…`20852d6`): CLAUDE.md,
   MAP.md, CONTRIBUTING.md, README.md, `.gitattributes`, `.gitignore`, `.editorconfig`, skills `latex-template-author` y
   `template-contract`.

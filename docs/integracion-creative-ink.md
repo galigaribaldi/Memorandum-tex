@@ -679,28 +679,40 @@ Decisiones del programador:
 Revisión del agente de Creative-Ink (2026-12-13) sobre `DEV-feat-Contrato-Plantillas` (`89b5282`) y decisiones del
 programador. Fuente: `Creative-Ink/docs/MAP.md` §4.8.
 
-1. **Sin `.creative-ink-meta` en el bundle (decidido el 2026-12-13).** Hoy el bundle lo **exige** (`build.go`,
+Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada tarea):
+
+| Solicitud | Puntos de esta sección | Estado |
+|-----------|-------------------------|--------|
+| R2 | 1 | abierta |
+| R3 | 7–8 | abierta |
+| R4 | 6 | abierta |
+| R5 | 9: catálogo, firma, antirretroceso, revocación y validadores | abierta |
+| R6 | 2 y 9: cliente, caché y verificación | abierta |
+| R7 | M2 paso 8 (`cmd/inkt`); no nace de un punto numerado | abierta |
+| R8 | 3 y 5 | abierta |
+
+1. **R2 · Sin `.creative-ink-meta` en el bundle (abierta; decidido el 2026-12-13).** Hoy el bundle lo **exige** (`build.go`,
    `extract.go` B6/B7: "exactamente `{version, mainFile}`"). Pasa a estar **prohibido**, como `.latexmkrc`: Creative-Ink
    escribe el suyo (archivo principal + origen del catálogo). El archivo principal sale del manifiesto
    (`build.main` o equivalente). Hay que actualizar el contrato (B6/B7 y la lista de archivos permitidos),
    `bundle.Build`, `SafeExtract`, `bundles/cases.json` (el caso "sin meta" pasa a ser el válido y "con meta" a
    rechazado) y los fixtures.
-2. **Ruta de lo descargado:** §12.2.1 reescrita (maestra en el repositorio, zip verificado en la caché privada).
+2. **R6 · Ruta de lo descargado (abierta):** §12.2.1 reescrita (maestra en el repositorio, zip verificado en la caché privada).
    `client` debe **devolver o conservar el zip verificado** y ofrecer una función que compruebe una carpeta ya
    extraída contra él (lista de archivos y `sha256` de cada uno).
-3. **`DIR=` lo quita Creative-Ink** antes de llamar a `params.ParseAssignments` (decidido el 2026-12-13). El contrato
+3. **R8 · `DIR=` lo quita Creative-Ink (abierta)** antes de llamar a `params.ParseAssignments` (decidido el 2026-12-13). El contrato
    no cambia; basta con no usar nunca `DIR` como clave de parámetro (las claves empiezan en minúscula, V13).
-4. **No compilar al crear** (decidido el 2026-12-13): por defecto no, con un aviso (ver §8.4).
-5. **`source.id` es solo informativo:** la carpeta local de un catálogo de terceros la decide Creative-Ink a partir
+4. **Sin solicitud a Memorandum-tex · No compilar al crear** (decidido el 2026-12-13): por defecto no, con un aviso (ver §8.4).
+5. **R8 · `source.id` es solo informativo (abierta):** la carpeta local de un catálogo de terceros la decide Creative-Ink a partir
    de la URL.
-6. **`-no-shell-escape`** en Creative-Ink para todo proyecto del catálogo (§8.3). Se pide además, como defensa en
+6. **R4 · `-no-shell-escape` (abierta)** en Creative-Ink para todo proyecto del catálogo (§8.3). Se pide además, como defensa en
    profundidad, que `SafeExtract` aplique la regla de V39 (`\write18`, minted, externalización de TikZ) a los
    `.tex`/`.sty`/`.cls` del bundle.
-7. **`requires.creativeInk`:** Creative-Ink será `1.0.0`. Se pide un fixture con `>=2.0.0` (y un test de `compat` con
+7. **R3 · `requires.creativeInk` (abierta):** Creative-Ink será `1.0.0`. Se pide un fixture con `>=2.0.0` (y un test de `compat` con
    `InkVersion: "1.0.0"`); los ejemplos del contrato pueden pasar a `>=1.0.0`.
-8. **`compat` con detección fallida:** con `Env` vacío hoy da `ready`. Se pide distinguir "no detectado" de
+8. **R3 · `compat` con detección fallida (abierta):** con `Env` vacío hoy da `ready`. Se pide distinguir "no detectado" de
    "compatible" (p. ej. estado `unknown`).
-9. **Pendientes para el paso 6–7 de M2:** antirretroceso del índice (`generatedAt`), vínculo firma ↔ id/versión,
+9. **R5/R6 · Pendientes para los pasos 6–7 de M2 (abiertas):** antirretroceso del índice (`generatedAt`), vínculo firma ↔ id/versión,
    verificación también desde la caché, revocación de versiones y de `keyId`, `ValidateIndex` y `ValidateVersions`.
 
 ### 12.4 Rediseño de UI/UX de Creative-Ink (`DEV-feat-UX-Editor`), decidido por el programador el 2026-11-11
