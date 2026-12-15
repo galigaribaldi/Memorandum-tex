@@ -26,6 +26,7 @@ Método de trabajo: `WORKFLOW_BLUEPRINT.md` (Tríada, contrato vivo, deuda como 
 | `tools/` | Herramienta `inkt` y la librería que importa Creative-Ink (`pkg/contract`, `params`, `compat`, `bundle`, `client`) |
 | `tools/fixtures/` | Datos de prueba del contrato en `data/` (incluye casos maliciosos), incrustados con `embed.FS` para que viajen con el módulo |
 | `docs/` | MAP, contrato, integración con Creative-Ink, guías |
+| `AGENTS.md`, `.codex/` | Adaptación para Codex: carga obligatoria de este archivo, aprobaciones del usuario y bloqueo mecánico de acciones reservadas |
 
 ## Visión
 - **Bajo demanda:** el usuario descarga una plantilla o un paquete; nada se instala de golpe. Dónde se guarda dentro de
@@ -46,6 +47,8 @@ Método de trabajo: `WORKFLOW_BLUEPRINT.md` (Tríada, contrato vivo, deuda como 
 
 ## Reglas de trabajo (OBLIGATORIAS)
 Las hace cumplir `.claude/settings.json`; respétalas aunque un permiso falte.
+Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.codex/config.toml` y
+`.codex/rules/project.rules`; este archivo sigue siendo la fuente canónica.
 1. **Archivos:** no borrar archivos ni carpetas. Leer, listar y escribir siempre con permiso del usuario.
 2. **Git:** no `git add`, `git commit`, `git push`, `git tag`, borrar ramas ni reescribir historia. Se proponen los
    commits y los comandos exactos; el usuario los ejecuta. Para ver tags usa `git for-each-ref refs/tags` (`git tag`

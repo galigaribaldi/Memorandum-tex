@@ -1,0 +1,73 @@
+# Política mecánica complementaria de AGENTS.md.
+# Estas reglas se cargan únicamente cuando la capa .codex del proyecto está marcada como confiable.
+
+prefix_rule(
+    pattern = [["rm", "rmdir", "unlink", "shred", "srm", "trash"]],
+    decision = "forbidden",
+    justification = "El usuario se reserva cualquier borrado; describe el objetivo y deja que él ejecute la operación.",
+    match = ["rm archivo.txt", "rmdir carpeta", "unlink enlace"],
+)
+
+prefix_rule(
+    pattern = ["find"],
+    decision = "prompt",
+    justification = "find puede incluir acciones destructivas; solicita revisión del usuario antes de ejecutarlo fuera del sandbox.",
+    match = ["find . -type f", "find . -delete"],
+)
+
+prefix_rule(
+    pattern = ["git", ["add", "commit", "push", "tag", "merge", "rebase", "cherry-pick", "reset", "restore", "checkout", "switch", "stash", "rm", "clean"]],
+    decision = "forbidden",
+    justification = "Las mutaciones Git son exclusivas del usuario; Codex solo propone los comandos exactos.",
+    match = ["git add AGENTS.md", "git commit -m mensaje", "git switch DEV", "git reset --hard"],
+    not_match = ["git status --short", "git diff -- AGENTS.md", "git branch --show-current"],
+)
+
+prefix_rule(
+    pattern = ["git", "branch", ["-d", "-D", "--delete"]],
+    decision = "forbidden",
+    justification = "Solo el usuario puede borrar ramas.",
+    match = ["git branch -d rama", "git branch --delete rama"],
+)
+
+prefix_rule(
+    pattern = [["latexmk", "pdflatex", "xelatex", "lualatex", "bibtex", "biber", "tlmgr"]],
+    decision = "forbidden",
+    justification = "El usuario ejecuta compiladores LaTeX, bibliografía y administración de TeX.",
+    match = ["latexmk -pdf main.tex", "xelatex main.tex", "tlmgr install paquete"],
+)
+
+prefix_rule(
+    pattern = ["go", ["get", "install"]],
+    decision = "forbidden",
+    justification = "El usuario controla instalaciones y cambios de dependencias Go.",
+    match = ["go get ejemplo.org/modulo", "go install ejemplo.org/herramienta@latest"],
+)
+
+prefix_rule(
+    pattern = ["go", "mod", ["tidy", "vendor"]],
+    decision = "forbidden",
+    justification = "Los cambios del grafo de módulos requieren ejecución directa del usuario.",
+    match = ["go mod tidy", "go mod vendor"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release"],
+    decision = "forbidden",
+    justification = "Solo el usuario publica o modifica GitHub Releases.",
+    match = ["gh release create v1.0.0", "gh release delete v1.0.0"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "Solo el usuario decide y ejecuta integraciones de pull requests.",
+    match = ["gh pr merge 12"],
+)
+
+prefix_rule(
+    pattern = ["gh", "repo", "delete"],
+    decision = "forbidden",
+    justification = "La eliminación de repositorios es exclusiva del usuario.",
+    match = ["gh repo delete propietario/repositorio"],
+)

@@ -1,0 +1,11 @@
+# Configuración local del proyecto. Codex solo la carga cuando el repositorio está marcado como confiable.
+# Las reglas de conducta y alcance viven en ../AGENTS.md; CLAUDE.md sigue siendo la fuente canónica del proyecto.
+
+approval_policy = "on-request"
+approvals_reviewer = "user"
+sandbox_mode = "workspace-write"
+allow_login_shell = false
+
+# La red de comandos permanece desactivada. Si una tarea necesita red, Codex debe solicitar aprobación puntual.
+[sandbox_workspace_write]
+network_access = false

@@ -9,6 +9,7 @@
 ```
 Memorandum-tex/
 ├── CLAUDE.md                      ← reglas, stack, gotchas y estado (se carga en cada sesión)
+├── AGENTS.md                      ← adaptación para Codex; remite a CLAUDE.md y reserva decisiones al humano
 ├── README.md                      ← qué es, cómo se usa, estado
 ├── CONTRIBUTING.md                ← cómo proponer una plantilla nueva o un cambio
 ├── WORKFLOW_BLUEPRINT.md          ← método de trabajo con IA (Tríada, contrato vivo, deuda, verificación)
@@ -23,6 +24,10 @@ Memorandum-tex/
 │   └── skills/
 │       ├── latex-template-author/SKILL.md ← crear o migrar plantillas y componentes, con lista de verificación
 │       └── template-contract/SKILL.md     ← manifiesto, índice, paquetes, librería y catálogo
+├── .codex/
+│   ├── config.toml                ← workspace-write; aprobaciones siempre dirigidas al usuario; red desactivada
+│   ├── rules/project.rules        ← bloquea borrados, mutaciones Git, compilación, instalación y publicación
+│   └── README.md                  ← alcance, activación por confianza y límites de la defensa mecánica
 ├── docs/
 │   ├── MAP.md                     ← este archivo
 │   ├── integracion-creative-ink.md ← plan y requerimientos para el agente de Creative-Ink (su §4 quedó reemplazada)
