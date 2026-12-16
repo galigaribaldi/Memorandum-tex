@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../../../../schema/template.schema.json",
+  "schemaVersion": 1,
+  "id": "requiere-creative-ink-2",
+  "version": "1.0.0",
+  "name": "Plantilla para Creative-Ink 2",
+  "description": "Fixture: requiere Creative-Ink 2.0.0 o posterior y es incompatible con Creative-Ink 1.0.0.",
+  "category": "prueba",
+  "language": "es-MX",
+  "license": "MIT-0",
+  "authors": [{ "name": "Memorandum-tex" }],
+  "entry": "main.tex",
+  "build": { "engines": ["pdflatex"], "defaultEngine": "pdflatex", "bibliography": "none", "shellEscape": false },
+  "requires": { "creativeInk": ">=2.0.0" },
+  "modes": ["completo"]
+}

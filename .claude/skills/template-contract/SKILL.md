@@ -28,6 +28,8 @@ esta skill, ganan ellos.
    cambio incompatible sube `schemaVersion` y se publica en `catalog/v<n>/` **sin retirar** el anterior.
 4. **Resultados frente a errores:** que una plantilla sea incompatible es un resultado (`compat.Status`). Un zip
    corrupto, un checksum distinto o una ruta insegura son errores tipados.
+   `compat.Ready` exige que todas las detecciones necesarias se hayan ejecutado: vacío, inválido o fallo produce
+   `compat.Unknown`. La prioridad es `incompatible > blocked > missing-engine > missing-packages > unknown > ready`.
 5. **Seguridad por defecto:** nada descargado se ejecuta ni se confía; la extracción rechaza lo que el validador
    rechaza al publicar (defensa en profundidad).
    - **Sin `--shell-escape`:** nunca en v1 (`compat` → `blocked`). No reintroduzcas "requiere confianza": en

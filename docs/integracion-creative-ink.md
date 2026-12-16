@@ -314,7 +314,7 @@ Memorandum-tex/
     ├── pkg/contract/             ← ✅ tipos, errores compartidos (contract.Err*), validación V01–V20 y V50–V52,
     │                                lista única de archivos permitidos (AllowedBundleFile, IsLatexmkrc)
     ├── pkg/params/               ← ✅ clave=valor → valores → ink-params.tex
-    ├── pkg/compat/               ← ✅ ¿se puede usar en este equipo? (ready … blocked)
+    ├── pkg/compat/               ← ✅ ¿se puede usar en este equipo? (ready, unknown … incompatible)
     ├── pkg/bundle/               ← ✅ empaquetar (reproducible), verificar sha256, extraer de forma segura
     ├── pkg/catalogtest/          ← ⏳ paso 6: catálogo de prueba firmado servido con httptest
     ├── pkg/client/               ← ⏳ paso 7: índice, manifiestos, firmas, caché, descargas individuales y paquetes
@@ -378,12 +378,12 @@ tex := params.RenderInkParams(vals) // []byte: el ink-params.tex exacto; params.
 
 // IMPLEMENTADO (2026-11-11), firma real:
 rep := compat.Evaluate(m, compat.Env{
-    Engines:     map[string]bool{"pdflatex": true, "xelatex": true}, // nil = no comprobar
+    Engines:     map[string]bool{"pdflatex": true, "xelatex": true}, // nil = detección desconocida
     HasFiles:    func(names []string) map[string]bool { /* Creative-Ink: una llamada a kpsewhich */ },
-    InkVersion:  "0.3.0",                                            // "" = no comprobar
+    InkVersion:  "1.0.0",                                            // vacío o inválido = unknown
 })
 // rep = compat.Report{Status, Reasons, MissingEngines, MissingFiles, Hints}
-// Status ∈ incompatible | blocked | missing-engine | missing-packages | ready (gana el más grave)
+// Status ∈ incompatible | blocked | missing-engine | missing-packages | unknown | ready (gana el más grave)
 // Hints son comandos que ejecuta el USUARIO ("tlmgr install …"); nunca se ejecutan solos
 rep, m := compat.EvaluateJSON(publishedManifestJSON, env) // valida (OriginPublished) y evalúa; inválido = incompatible
 compat.UpdateAvailable("1.0.0", "1.1.0")                   // true
@@ -453,13 +453,15 @@ results, err := c.GetPack(ctx, client.PackRequest{ID: "academico", DestRoot: abs
 | Estado | Condición | Qué ve el usuario |
 |--------|-----------|-------------------|
 | `ready` | Todo disponible | ✅ lista |
+| `unknown` | Alguna detección necesaria no se ejecutó o falló: versión de Creative-Ink vacía/inválida, motores `nil`, `HasFiles` ausente o sin resultado | ⚠ compatibilidad desconocida; nunca se presenta como lista |
 | `missing-packages` | Algún `requires.files` no aparece en `kpsewhich` | ⚠ faltan paquetes + `tlmgr install <packages>` para que lo ejecute él |
 | `missing-engine` | Ningún motor de `build.engines` está instalado | ⚠ falta el motor (amplía el health check, que hoy no detecta pdfLaTeX, LuaLaTeX ni BibTeX) |
 | `blocked` | `build.shellEscape: true` (sustituye a `needs-trust` desde el 2026-11-11) | ⛔ bloqueada: pide ejecutar comandos del sistema (`--shell-escape`), que v1 no permite. No se puede descargar ni usar, ni siquiera confiando |
 | `incompatible` | `schemaVersion` desconocida o `requires.creativeInk` mayor que la versión instalada | ⛔ actualiza Creative-Ink |
 
 Además, si la versión del índice es mayor que la descargada, se marca `update-available`. Es independiente del
-estado.
+estado. La precedencia es `incompatible > blocked > missing-engine > missing-packages > unknown > ready`: un problema
+confirmado gana a una detección incompleta, pero el informe conserva todas las razones.
 
 ## 8. Seguridad: lo que Creative-Ink debe garantizar
 
@@ -534,7 +536,8 @@ Siguiendo el registro (`internal/ci/registry.go`), un solo comando `templates`:
 
 ```
 tools/fixtures/data/
-├── templates/prueba/{ok-minima, futura, con-paquetes}/  ← fuentes: lista, incompatible, missing-packages
+├── templates/prueba/{ok-minima, futura, con-paquetes, requiere-creative-ink-2}/
+│                                                          ← lista, schema futura, paquetes faltantes, requiere >=2.0.0
 ├── packs/prueba.json
 ├── params/{escape-cases.json, resolve-cases.json, ok-minima.*.ink-params.tex}
 ├── invalid/{manifests.json, folders.json}               ← un caso por regla V01–V39
@@ -685,8 +688,8 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 | Solicitud | Puntos de esta sección | Estado |
 |-----------|-------------------------|--------|
 | R2 | 1 | entregada (`f62bc67`) |
-| R3 | 7–8 | abierta |
-| R4 | 6 | en curso (S1) |
+| R3 | 7–8 | en curso (S1) |
+| R4 | 6 | entregada (`f33b3a4`) |
 | R5 | 9: catálogo, firma, antirretroceso, revocación y validadores | abierta |
 | R6 | 2 y 9: cliente, caché y verificación | abierta |
 | R7 | M2 paso 8 (`cmd/inkt`); no nace de un punto numerado | abierta |
@@ -705,13 +708,13 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 4. **Sin solicitud a Memorandum-tex · No compilar al crear** (decidido el 2026-12-13): por defecto no, con un aviso (ver §8.4).
 5. **R8 · `source.id` es solo informativo (abierta):** la carpeta local de un catálogo de terceros la decide Creative-Ink a partir
    de la URL.
-6. **R4 · `-no-shell-escape` (en curso en S1)** en Creative-Ink para todo proyecto del catálogo (§8.3). Como defensa
+6. **R4 · `-no-shell-escape` (entregada en `f33b3a4`)** en Creative-Ink para todo proyecto del catálogo (§8.3). Como defensa
    en profundidad, `SafeExtract` aplica la regla de V39 (`\write18`, minted, externalización de TikZ) a los
    `.tex`/`.sty`/`.cls` del bundle antes de escribir y devuelve `ErrForbiddenFile`.
-7. **R3 · `requires.creativeInk` (abierta):** Creative-Ink será `1.0.0`. Se pide un fixture con `>=2.0.0` (y un test de `compat` con
-   `InkVersion: "1.0.0"`); los ejemplos del contrato pueden pasar a `>=1.0.0`.
-8. **R3 · `compat` con detección fallida (abierta):** con `Env` vacío hoy da `ready`. Se pide distinguir "no detectado" de
-   "compatible" (p. ej. estado `unknown`).
+7. **R3 · `requires.creativeInk` (en curso en S1):** Creative-Ink será `1.0.0`. El fixture
+   `requiere-creative-ink-2` declara `>=2.0.0` y se prueba con `InkVersion: "1.0.0"` como `incompatible`.
+8. **R3 · `compat` con detección fallida (en curso en S1):** `Env` vacío, versión vacía/inválida, motores `nil` o
+   consulta de archivos ausente/fallida producen `unknown`, nunca `ready`.
 9. **R5/R6 · Pendientes para los pasos 6–7 de M2 (abiertas):** antirretroceso del índice (`generatedAt`), vínculo firma ↔ id/versión,
    verificación también desde la caché, revocación de versiones y de `keyId`, `ValidateIndex` y `ValidateVersions`.
 
@@ -825,9 +828,16 @@ No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el m
   - **Fixtures:** `sin-meta` es válido, `con-meta` se rechaza; 17 casos de bundle.
   - **API exportada:** se elimina `contract.MetaFileName`; las firmas de `bundle` no cambian.
   - **Verificación:** `gofmt -l .`, `go vet ./...`, `GOOS=linux/windows go vet ./...` y `go test -race ./...` en verde.
-- **2026-12-15 (S1-R4, en curso hasta el commit humano):**
+- **2026-12-15 (S1-R4, entregada en `f33b3a4`):**
   - **Extracción:** `SafeExtract` revisa V39 en cada `.tex`, `.sty` y `.cls` antes de crear o modificar el destino.
   - **Regla única:** `contract.ForbiddenShellEscapeLines` sirve tanto a la validación de carpetas como al bundle e
     ignora comentarios LaTeX.
   - **Fixtures:** se cubren `\write18`, `minted`, externalización de TikZ y comentarios inocuos; 21 casos de bundle.
   - **API exportada:** se añade `contract.ForbiddenShellEscapeLines(data []byte) []int`; `bundle` no cambia firmas.
+- **2026-12-15 (S1-R3, en curso hasta el commit humano):**
+  - **Compatibilidad:** se añade `compat.Unknown`; ninguna detección necesaria vacía o fallida produce `ready`.
+  - **Precedencia:** `incompatible > blocked > missing-engine > missing-packages > unknown > ready`.
+  - **Fixture:** `requiere-creative-ink-2` exige `>=2.0.0` y resulta `incompatible` con Creative-Ink `1.0.0`.
+  - **Integración con R4:** sin cambios de código; `compat.Blocked` cubre el campo declarado y `SafeExtract` V39 el
+    contenido del bundle, por lo que las defensas siguen siendo complementarias.
+  - **API exportada:** se añade la constante `compat.Unknown Status = "unknown"`; no cambian firmas.

@@ -8,7 +8,8 @@ tools/fixtures/data/
 ├── templates/prueba/
 │   ├── ok-minima/        ← plantilla válida: un parámetro de cada tipo y los cuatro modos (caso base)
 │   ├── futura/           ← schemaVersion 99 + campo desconocido → incompatible (viola V02 a propósito)
-│   └── con-paquetes/     ← requires.files inexistente → missing-packages
+│   ├── con-paquetes/     ← requires.files inexistente → missing-packages
+│   └── requiere-creative-ink-2/ ← requiere Creative-Ink >=2.0.0 → incompatible con 1.0.0
 ├── packs/prueba.json     ← paquete con ok-minima y con-paquetes@1.0.0
 ├── params/
 │   ├── escape-cases.json                           ← EscapeTeX (compartido con core.EscapeTeX de Creative-Ink)
@@ -17,8 +18,8 @@ tools/fixtures/data/
 ├── invalid/
 │   ├── manifests.json    ← un caso por regla V01–V20 (JSON Merge Patch sobre ok-minima)
 │   └── folders.json      ← un caso por regla V30–V39 (operaciones sobre una copia de ok-minima)
-└── bundles/cases.json    ← 17 zips válidos y maliciosos que construye el test (zip slip, enlaces, .latexmkrc y
-                            .creative-ink-meta, colisión por mayúsculas, bomba…)
+└── bundles/cases.json    ← 21 zips válidos y maliciosos que construye el test (zip slip, enlaces, .latexmkrc,
+                            .creative-ink-meta, V39, colisión por mayúsculas, bomba…)
 ```
 
 ## Por qué no hay zips ni casos rotos guardados en git

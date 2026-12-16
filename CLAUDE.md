@@ -98,6 +98,9 @@ Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.code
   En macOS (APFS no distingue mayúsculas) el test de carpeta de ese caso se omite; B10 de los bundles sí se prueba.
 - **La lista de archivos permitidos vive solo en `contract/files.go`:** validación y extracción la comparten. No la
   copies en otro paquete.
+- **`compat` nunca supone que el entorno está listo:** una versión de Creative-Ink vacía o inválida, motores sin
+  detectar o una consulta de archivos que no pudo ejecutarse producen `unknown`, no `ready`. Un problema confirmado
+  (`missing-*`, `blocked`, `incompatible`) conserva mayor prioridad.
 - **Límites de copia de Creative-Ink:** 2000 archivos y 200 MB por plantilla. Sin imágenes pesadas en `src/`.
 - **Los `.log` de TeX no son UTF-8** (pdfTeX escribe ISO-8859): revisa con `grep -a`, o un conteo de errores da 0
   en falso. En Go, léelos como bytes, nunca con validación UTF-8.

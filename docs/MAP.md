@@ -53,7 +53,7 @@ Memorandum-tex/
 │   ├── cmd/inkt/                  ← ⏳ M2 paso 8: CLI validate, bundle, index, sign (después: new, check, format, diff, clean)
 │   ├── fixtures/                  ← paquete Go que incrusta los datos de prueba (embed.FS): viajan con el módulo
 │   │   └── data/                  ← datos de prueba del contrato (ver su README)
-│   │       ├── templates/prueba/  ← ok-minima (válida), futura (schemaVersion 99), con-paquetes (missing-packages)
+│   │       ├── templates/prueba/  ← ok-minima, futura, con-paquetes y requiere-creative-ink-2 (compatibilidad)
 │   │       ├── packs/prueba.json
 │   │       ├── params/            ← EscapeTeX, Resolve y salida exacta de ink-params.tex
 │   │       ├── invalid/           ← manifests.json (V01–V20) y folders.json (V30–V39), generados al vuelo en los tests
@@ -64,7 +64,7 @@ Memorandum-tex/
 │       ├── contract/              ← ✅ tipos, errores compartidos, validación del manifiesto (V01–V20) y paquetes (V50–V52),
 │       │                             lista única de archivos permitidos (files.go: la usan validate y bundle)
 │       ├── params/                ← ✅ ParseAssignments, Resolve, RenderInkParams, EscapeTeX
-│       ├── compat/                ← ✅ Evaluate, EvaluateJSON, UpdateAvailable (ready … blocked)
+│       ├── compat/                ← ✅ Evaluate, EvaluateJSON, UpdateAvailable (ready, unknown … incompatible)
 │       ├── bundle/                ← ✅ Collect/Build/WriteZip (reproducible), SHA256, VerifySHA256, SafeExtract (B1–B11)
 │       ├── catalogtest/           ← ⏳ paso 6: catálogo de prueba firmado (clave efímera) servido con httptest
 │       └── client/                ← ⏳ paso 7: índice, manifiestos, firmas, caché ETag, Get y GetPack
@@ -108,10 +108,10 @@ gana el contrato.
 | `previewPdf` | CI → Creative-Ink | Vista previa en PDF con los valores por defecto: `{url, sha256, size ≤ 5 MB, pages}` en el manifiesto publicado y en el índice; asset de la Release; opcional; prohibido en el repositorio (V19) | §6.1 | ✅ `pkg/contract`; ⏳ pasos 6–7 y M7 |
 | `<archivo>.sig` | `inkt sign` (CI) → `client` | `{keyId, algorithm: ed25519, signature}` sobre los bytes exactos de cada JSON del catálogo; obligatoria en el oficial | §7.1 | ⏳ M2 pasos 6–8; clave real en M7 |
 | `packs/<id>.json` | Repositorio → Creative-Ink | 1–100 `{id, version?}`; sin zip propio; `todo` reservado y generado | §8 | ✅ 4 paquetes, validados por `pkg/contract` |
-| Bundle `<id>-<versión>.zip` | `inkt bundle` → librería | Reglas B1–B11: una raíz = id; segmentos `^[A-Za-z0-9._-]+$`; sin enlaces ni colisiones por mayúsculas; lista de extensiones + `LICENSE`; `.creative-ink-meta` y los rc de latexmk rechazados; ≤ 2000 archivos, 200 MB y 100:1 (desde 1 MB); nunca más de lo declarado; sin `shellEscape`, y V39 inspeccionado en `.tex`/`.sty`/`.cls` antes de escribir; `MainFile` sale de `template.json.entry`; componentes en `Latex/ink/<componente>/`; reproducible con la misma versión de Go | §9 | ✅ `pkg/bundle`, 21 casos + 7 tests; R2 entregada (`f62bc67`), R4 en curso |
+| Bundle `<id>-<versión>.zip` | `inkt bundle` → librería | Reglas B1–B11: una raíz = id; segmentos `^[A-Za-z0-9._-]+$`; sin enlaces ni colisiones por mayúsculas; lista de extensiones + `LICENSE`; `.creative-ink-meta` y los rc de latexmk rechazados; ≤ 2000 archivos, 200 MB y 100:1 (desde 1 MB); nunca más de lo declarado; sin `shellEscape`, y V39 inspeccionado en `.tex`/`.sty`/`.cls` antes de escribir; `MainFile` sale de `template.json.entry`; componentes en `Latex/ink/<componente>/`; reproducible con la misma versión de Go | §9 | ✅ `pkg/bundle`, 21 casos + 7 tests; R2 entregada (`f62bc67`), R4 entregada (`f33b3a4`) |
 | `ink-params.tex` | Librería → plantilla | Dos líneas de cabecera y `\def\<macro>{valor}` en el orden del manifiesto; `EscapeTeX` igual a `core.EscapeTeX` | §10 | ✅ `pkg/params`, 2 salidas exactas |
 | Errores de parámetros | Librería → Creative-Ink | Códigos `unknown`, `required`, `type`, `enum`, `length`, `items`, por campo | §4.3 | ✅ `pkg/params`, 10 casos |
-| Estado de compatibilidad | Librería → Creative-Ink | `ready`, `missing-packages`, `missing-engine`, `blocked` (`--shell-escape`), `incompatible`; gana el más grave | integración §7 | ✅ `pkg/compat` |
+| Estado de compatibilidad | Librería → Creative-Ink | `ready` solo con todas las detecciones necesarias; `unknown` si alguna está vacía o falla; después `missing-packages`, `missing-engine`, `blocked` (`--shell-escape`) e `incompatible`; gana el más grave | integración §7 | ✅ `pkg/compat`; R3 en curso |
 | Macros de modo | Creative-Ink → plantilla | `\borrador` y `\SoloCapitulo` (nombres fijos, los usa `ci compile`) | §5 | Especificado; probado en `ok-minima`; ⏳ M3 en componentes |
 | Librería Go | Este repo → Creative-Ink | `contract`, `params`, `compat`, `bundle`, `catalogtest`, `client`; errores tipados de §13 (con `ErrSignature`) | §13 | ✅ 4 de 6 paquetes; ⏳ M2 pasos 6–8 |
 
@@ -243,7 +243,7 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
 - **Sprint S1 (2026-12-14):** trabajo coordinado mediante el buzón R1–R8 de Creative-Ink. Un solo escritor por
   repositorio, contrato congelado en `../Memorandum-tex-pin` durante el sprint y auditoría externa al cierre. Cada
   solicitud se implementa y verifica por separado; el programador hace cada commit antes de iniciar la siguiente.
-  R1 entregada en `7c61961`; R2 entregada en `f62bc67`; R3 pendiente por orden del programador; R4 en curso.
+  R1 entregada en `7c61961`; R2 entregada en `f62bc67`; R3 en curso; R4 entregada en `f33b3a4`.
 - [x] **M0 — Gobierno** (`DEV-feat-Contrato-Plantillas`, hecho el 2026-11-10, commits `f83dcf8`…`20852d6`): CLAUDE.md,
   MAP.md, CONTRIBUTING.md, README.md, `.gitattributes`, `.gitignore`, `.editorconfig`, skills `latex-template-author` y
   `template-contract`.
@@ -257,8 +257,9 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
     errores compartidos, V01–V20 con línea de cada hallazgo, V50–V52). 47/47 casos de manifiesto.
   - [x] Paso 2 (2026-11-11): `pkg/params` (`ParseAssignments`, `Resolve`, `RenderInkParams`, `EscapeTeX`). 10/10 casos
     de resolución, 2 salidas exactas de `ink-params.tex` y 9 de escapado.
-  - [x] Paso 3 (2026-11-11): `pkg/compat` (`Evaluate`, `EvaluateJSON`, `UpdateAvailable`). Severidad: incompatible >
-    blocked > missing-engine > missing-packages > ready. `--shell-escape` siempre da `blocked`. 7 tests.
+  - [x] Paso 3 (2026-11-11; contrato ajustado por R3 el 2026-12-15): `pkg/compat` (`Evaluate`, `EvaluateJSON`,
+    `UpdateAvailable`). Severidad: incompatible > blocked > missing-engine > missing-packages > unknown > ready.
+    Una detección necesaria vacía o fallida nunca da `ready`; `--shell-escape` siempre da `blocked`. 7 tests.
   - [x] Paso 4 (2026-11-15): `internal/validate.Folder` (manifiesto + V30–V39) y la lista única de archivos permitidos
     en `contract/files.go`. 26 de 27 casos en macOS; `colision-mayusculas` se omite en sistemas de archivos que no
     distinguen mayúsculas (se prueba en Linux y, para bundles, B10 en todos).

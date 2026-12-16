@@ -118,7 +118,7 @@ Vive en `templates/<categoria>/<id>/template.json`.
 
 | Campo | Tipo | Regla |
 |-------|------|-------|
-| `creativeInk` | string | Solo la forma `>=X.Y.Z` en v1 |
+| `creativeInk` | string | Solo la forma `>=X.Y.Z` en v1. `compat` devuelve `incompatible` si la versión detectada es menor y `unknown` si la versión o cualquier otra detección necesaria del entorno está vacía o falla; nunca `ready` por omitir una comprobación |
 | `texLive` | entero | Año mínimo de TeX Live (2020–2100). Informativo |
 | `packages` | string[] | Nombres de `tlmgr` (`^[a-z0-9-]+$`), para el mensaje "instala con `tlmgr install …`" |
 | `files` | string[] | Nombres de archivo que se comprueban con `kpsewhich` (`^[A-Za-z0-9._-]+$`): `natbib.sty`, `spanish.ldf` |
@@ -510,6 +510,8 @@ Tipados, comparables con `errors.Is` o `errors.As`:
   `bundle.Build` no lo genera y `SafeExtract` obtiene `MainFile` de `template.json.entry`.
 - (2026-12-15, R4) `SafeExtract` aplica V39 a todos los `.tex`, `.sty` y `.cls` del bundle antes de escribir. La
   validación de carpetas y la extracción comparten `contract.ForbiddenShellEscapeLines`, que ignora comentarios.
+- (2026-12-15, R3) `compat` añade el estado `unknown`: una versión de Creative-Ink, detección de motores o consulta
+  de archivos requerida que esté vacía o falle ya no puede producir `ready`. Un problema confirmado tiene prioridad.
 - (2026-11-15) Solicitud de Creative-Ink: **vista previa en PDF** (`previewPdf`, §6.1).
   - **Dónde va:** en el manifiesto publicado y en el índice, como bloque opcional y compatible (no sube
     `schemaVersion`).
