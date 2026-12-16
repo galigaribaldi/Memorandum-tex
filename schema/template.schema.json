@@ -45,7 +45,7 @@
         "additionalProperties": false
       }
     },
-    "entry": { "type": "string", "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.tex$", "default": "main.tex" },
+    "entry": { "type": "string", "description": "Archivo principal dentro del bundle; Creative-Ink obtiene mainFile de este campo.", "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.tex$", "default": "main.tex" },
     "build": {
       "type": "object",
       "required": ["engines", "defaultEngine", "bibliography"],

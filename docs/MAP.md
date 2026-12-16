@@ -57,7 +57,7 @@ Memorandum-tex/
 │   │       ├── packs/prueba.json
 │   │       ├── params/            ← EscapeTeX, Resolve y salida exacta de ink-params.tex
 │   │       ├── invalid/           ← manifests.json (V01–V20) y folders.json (V30–V39), generados al vuelo en los tests
-│   │       └── bundles/cases.json ← 16 zips válidos y maliciosos, construidos en los tests (sha256 reproducible)
+│   │       └── bundles/cases.json ← 17 zips válidos y maliciosos, construidos en los tests (sha256 reproducible)
 │   ├── internal/fixturetest/      ← ayudas de test: carga de casos, JSON Merge Patch, copia de carpetas
 │   ├── internal/validate/         ← ✅ validación de una carpeta de plantilla completa (manifiesto + V30–V39), para inkt y la CI
 │   └── pkg/
@@ -108,13 +108,12 @@ gana el contrato.
 | `previewPdf` | CI → Creative-Ink | Vista previa en PDF con los valores por defecto: `{url, sha256, size ≤ 5 MB, pages}` en el manifiesto publicado y en el índice; asset de la Release; opcional; prohibido en el repositorio (V19) | §6.1 | ✅ `pkg/contract`; ⏳ pasos 6–7 y M7 |
 | `<archivo>.sig` | `inkt sign` (CI) → `client` | `{keyId, algorithm: ed25519, signature}` sobre los bytes exactos de cada JSON del catálogo; obligatoria en el oficial | §7.1 | ⏳ M2 pasos 6–8; clave real en M7 |
 | `packs/<id>.json` | Repositorio → Creative-Ink | 1–100 `{id, version?}`; sin zip propio; `todo` reservado y generado | §8 | ✅ 4 paquetes, validados por `pkg/contract` |
-| Bundle `<id>-<versión>.zip` | `inkt bundle` → librería | Reglas B1–B11: una raíz = id; segmentos `^[A-Za-z0-9._-]+$`; sin enlaces ni colisiones por mayúsculas; lista de extensiones + `LICENSE` y `.creative-ink-meta`; rc de latexmk rechazados en cualquier forma; ≤ 2000 archivos, 200 MB y 100:1 (desde 1 MB); nunca más de lo declarado; sin `shellEscape`; componentes en `Latex/ink/<componente>/`; reproducible con la misma versión de Go | §9 | ✅ `pkg/bundle`, 16 casos + 7 tests |
-| `.creative-ink-meta` del bundle | `inkt bundle` → Creative-Ink | Exactamente `{"version": 1, "mainFile": "<entry>"}` (`core.ProjectMeta` de Creative-Ink) | §9 B7 | Especificado |
+| Bundle `<id>-<versión>.zip` | `inkt bundle` → librería | Reglas B1–B11: una raíz = id; segmentos `^[A-Za-z0-9._-]+$`; sin enlaces ni colisiones por mayúsculas; lista de extensiones + `LICENSE`; `.creative-ink-meta` y los rc de latexmk rechazados; ≤ 2000 archivos, 200 MB y 100:1 (desde 1 MB); nunca más de lo declarado; sin `shellEscape`; `MainFile` sale de `template.json.entry`; componentes en `Latex/ink/<componente>/`; reproducible con la misma versión de Go | §9 | ✅ `pkg/bundle`, 17 casos + 7 tests; R2 en curso |
 | `ink-params.tex` | Librería → plantilla | Dos líneas de cabecera y `\def\<macro>{valor}` en el orden del manifiesto; `EscapeTeX` igual a `core.EscapeTeX` | §10 | ✅ `pkg/params`, 2 salidas exactas |
 | Errores de parámetros | Librería → Creative-Ink | Códigos `unknown`, `required`, `type`, `enum`, `length`, `items`, por campo | §4.3 | ✅ `pkg/params`, 10 casos |
 | Estado de compatibilidad | Librería → Creative-Ink | `ready`, `missing-packages`, `missing-engine`, `blocked` (`--shell-escape`), `incompatible`; gana el más grave | integración §7 | ✅ `pkg/compat` |
 | Macros de modo | Creative-Ink → plantilla | `\borrador` y `\SoloCapitulo` (nombres fijos, los usa `ci compile`) | §5 | Especificado; probado en `ok-minima`; ⏳ M3 en componentes |
-| Librería Go | Este repo → Creative-Ink | `contract`, `params`, `compat`, `bundle`, `catalogtest`, `client`; errores tipados de §13 (con `ErrSignature`) | §13 | ✅ 3 de 6 paquetes; ⏳ M2 pasos 4–8 |
+| Librería Go | Este repo → Creative-Ink | `contract`, `params`, `compat`, `bundle`, `catalogtest`, `client`; errores tipados de §13 (con `ErrSignature`) | §13 | ✅ 4 de 6 paquetes; ⏳ M2 pasos 6–8 |
 
 ## 4. Subsistemas
 
@@ -141,10 +140,10 @@ valor por defecto; errores por campo) → `params.RenderInkParams` (el archivo e
 `ink-motor.tex` decide con iftex. Por defecto pdfLaTeX + natbib/apalike + BibTeX; XeLaTeX y LuaLaTeX donde
 `build.engines` los liste; biblatex + Biber solo como parámetro `bibliografia` de las plantillas que lo ofrezcan.
 
-### 4.5 Herramienta `inkt` y librería (M2 en curso: pasos 1–3 de 8)
+### 4.5 Herramienta `inkt` y librería (M2 en curso: pasos 1–5 de 8)
 Sustituye a los dos Makefiles y a los scripts de Python de los repositorios de origen.
-- **Librería** (`tools/pkg/`, la importa Creative-Ink): ✅ `contract`, ✅ `params`, ✅ `compat`; ⏳ `bundle`,
-  `catalogtest`, `client`. Organización, estado y API en `docs/integracion-creative-ink.md` §5.
+- **Librería** (`tools/pkg/`, la importa Creative-Ink): ✅ `contract`, ✅ `params`, ✅ `compat`, ✅ `bundle`;
+  ⏳ `catalogtest`, `client`. Organización, estado y API en `docs/integracion-creative-ink.md` §5.
 - **CLI `inkt`** (solo para este repositorio y su CI): `validate`, `bundle`, `index` y `sign` en M2; `new`,
   `check bib|labels|refs`, `format`, `diff` y `clean` en M6.
 - **Reglas de implementación:** solo biblioteca estándar; errores compartidos en `contract`; ninguna función
@@ -186,8 +185,9 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
 
 ### Decisiones del usuario (2026-11-11)
 12. **El catálogo de prueba es un paquete Go** (`tools/pkg/catalogtest`): construye en una carpeta temporal el índice,
-    los manifiestos publicados, los paquetes y los 14 zips (16 desde la revisión de seguridad del 2026-11-11, y firmado
-    con una clave efímera) de `tools/fixtures/data/`, y devuelve un `httptest.Server`. No se
+    los manifiestos publicados, los paquetes y los 14 zips (16 desde la revisión de seguridad del 2026-11-11; 17
+    desde R2 del 2026-12-15, y firmado con una clave efímera) de `tools/fixtures/data/`, y devuelve un
+    `httptest.Server`. No se
     guardan zips ni catálogos generados en git; Creative-Ink lo llama desde sus tests.
 13. **La licencia se decide antes de la primera publicación (M7)**, porque B6 exige `LICENSE` en cada bundle. En M8
     queda solo la identidad (texto de muestra).
@@ -242,6 +242,7 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
 - **Sprint S1 (2026-12-14):** trabajo coordinado mediante el buzón R1–R8 de Creative-Ink. Un solo escritor por
   repositorio, contrato congelado en `../Memorandum-tex-pin` durante el sprint y auditoría externa al cierre. Cada
   solicitud se implementa y verifica por separado; el programador hace cada commit antes de iniciar la siguiente.
+  R1 entregada en `7c61961`; R2 en curso.
 - [x] **M0 — Gobierno** (`DEV-feat-Contrato-Plantillas`, hecho el 2026-11-10, commits `f83dcf8`…`20852d6`): CLAUDE.md,
   MAP.md, CONTRIBUTING.md, README.md, `.gitattributes`, `.gitignore`, `.editorconfig`, skills `latex-template-author` y
   `template-contract`.
@@ -260,8 +261,9 @@ bitácora), `revisiones/<revisor>/<ronda>/` con categorías, `docs/VERSIONADO.md
   - [x] Paso 4 (2026-11-15): `internal/validate.Folder` (manifiesto + V30–V39) y la lista única de archivos permitidos
     en `contract/files.go`. 26 de 27 casos en macOS; `colision-mayusculas` se omite en sistemas de archivos que no
     distinguen mayúsculas (se prueba en Linux y, para bundles, B10 en todos).
-  - [x] Paso 5 (2026-11-15): `pkg/bundle` (`Collect`, `Build`, `WriteZip` reproducible, `LICENSE` desde `LICENSES/`,
-    `SHA256`, `VerifySHA256`, `SafeExtract` B1–B11 en carpeta temporal y `rename`). 16/16 casos, más tamaño falso,
+  - [x] Paso 5 (2026-11-15; contrato ajustado por R2 el 2026-12-15): `pkg/bundle` (`Collect`, `Build`, `WriteZip`
+    reproducible, `LICENSE` desde `LICENSES/`, `SHA256`, `VerifySHA256`, `SafeExtract` B1–B11 en carpeta temporal y
+    `rename`). 17/17 casos, sin `.creative-ink-meta`, más tamaño falso,
     cancelación, destino ocupado, id o versión inesperados y `shellEscape`.
   - [ ] Paso 6: `pkg/catalogtest` + generación del índice + firma Ed25519 de cada JSON con clave efímera.
     *Pendiente añadido el 2026-11-15 (decisión 18):* publicar un `preview.pdf` de prueba con su `sha256`, tamaño y páginas.

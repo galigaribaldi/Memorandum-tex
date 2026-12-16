@@ -19,7 +19,7 @@
     { "code": "V32", "name": "latexmkrc-mayusculas", "ops": [{ "op": "write", "path": "src/.LATEXMKRC", "content": "$pdf_mode = 1;\n" }] },
     { "code": "V32", "name": "makefile", "ops": [{ "op": "write", "path": "src/Makefile", "content": "all:\n\techo hola\n" }] },
     { "code": "V32", "name": "script", "ops": [{ "op": "write", "path": "src/compilar.sh", "content": "#!/bin/sh\necho hola\n" }] },
-    { "code": "V32", "name": "meta-a-mano", "ops": [{ "op": "write", "path": "src/.creative-ink-meta", "content": "{\"version\":1,\"mainFile\":\"main.tex\"}\n" }] },
+    { "code": "V32", "name": "meta-a-mano", "note": "Creative-Ink escribe este archivo después de extraer; está prohibido en src y en el bundle.", "ops": [{ "op": "write", "path": "src/.creative-ink-meta", "content": "{\"version\":1,\"mainFile\":\"main.tex\"}\n" }] },
     { "code": "V33", "name": "enlace-simbolico", "ops": [{ "op": "symlink", "path": "src/fuera.tex", "target": "../../../../../../README.md" }] },
     { "code": "V34", "name": "demasiados-archivos", "ops": [{ "op": "copies", "dir": "src/relleno", "count": 2001 }] },
     { "code": "V34", "name": "demasiado-grande", "ops": [{ "op": "fill", "path": "src/img/enorme.png", "bytes": 209715201 }] },

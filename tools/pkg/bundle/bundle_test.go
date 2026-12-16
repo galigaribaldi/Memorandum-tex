@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"hash/crc32"
 	"io/fs"
@@ -108,8 +107,8 @@ func TestBundleCases(t *testing.T) {
 		Cases []bundleCase `json:"cases"`
 	}
 	fixturetest.ReadJSON(t, "bundles/cases.json", &file)
-	if len(file.Cases) != 16 {
-		t.Fatalf("bundles/cases.json tiene %d casos; la documentación dice 16", len(file.Cases))
+	if len(file.Cases) != 17 {
+		t.Fatalf("bundles/cases.json tiene %d casos; la documentación dice 17", len(file.Cases))
 	}
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
@@ -149,7 +148,7 @@ func TestBundleCases(t *testing.T) {
 
 func checkExtracted(t *testing.T, res *bundle.Result) {
 	t.Helper()
-	for _, f := range []string{"template.json", "LICENSE", "README.md", ".creative-ink-meta", res.MainFile} {
+	for _, f := range []string{"template.json", "LICENSE", "README.md", res.MainFile} {
 		if _, err := os.Stat(filepath.Join(res.Dir, filepath.FromSlash(f))); err != nil {
 			t.Errorf("falta %s: %v", f, err)
 		}
@@ -158,13 +157,8 @@ func checkExtracted(t *testing.T, res *bundle.Result) {
 	if !strings.HasPrefix(string(lic), "MIT No Attribution") {
 		t.Errorf("LICENSE debe ser el texto de MIT-0: %q", firstLine(lic))
 	}
-	meta, _ := os.ReadFile(filepath.Join(res.Dir, ".creative-ink-meta"))
-	var m struct {
-		Version  int    `json:"version"`
-		MainFile string `json:"mainFile"`
-	}
-	if json.Unmarshal(meta, &m) != nil || m.Version != 1 || m.MainFile != "main.tex" {
-		t.Errorf(".creative-ink-meta = %s", meta)
+	if _, err := os.Stat(filepath.Join(res.Dir, ".creative-ink-meta")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("el bundle no debe extraer .creative-ink-meta: %v", err)
 	}
 	tj, _ := os.ReadFile(filepath.Join(res.Dir, "template.json"))
 	if bytes.Contains(tj, []byte(`"$schema"`)) {
@@ -265,6 +259,37 @@ func TestExpectIDAndVersion(t *testing.T) {
 		if _, err := bundle.SafeExtract(context.Background(), bytes.NewReader(buf.Bytes()), int64(buf.Len()), dest, opt); !errors.Is(err, contract.ErrBundleLayout) {
 			t.Errorf("%+v: el bundle debe ser el que anunció el índice: %v", opt, err)
 		}
+	}
+}
+
+func TestMainFileComesFromManifest(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "prueba", "ok-minima")
+	fixturetest.CopyDir(t, okMinimaDir(t), dir)
+	tj := filepath.Join(dir, "template.json")
+	data, err := os.ReadFile(tj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replaced := bytes.Replace(data, []byte(`"entry": "main.tex"`), []byte(`"entry": "secciones/introduccion.tex"`), 1)
+	if bytes.Equal(data, replaced) {
+		t.Fatal("el fixture no contiene entry main.tex")
+	}
+	data = replaced
+	if err := os.WriteFile(tj, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var buf bytes.Buffer
+	if _, err := bundle.Build(&buf, buildOptions(t, dir)); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(t.TempDir(), "destino")
+	res, err := bundle.SafeExtract(context.Background(), bytes.NewReader(buf.Bytes()), int64(buf.Len()), dest, bundle.ExtractOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.MainFile != "secciones/introduccion.tex" {
+		t.Fatalf("MainFile = %q; debe salir de template.json.entry", res.MainFile)
 	}
 }
 

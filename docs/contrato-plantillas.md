@@ -20,6 +20,9 @@
   un campo obligatorio o un tipo de parámetro nuevo. Se publica en `catalog/v<n>/` **sin retirar** `catalog/v<n-1>/`.
 - **Los clientes ignoran los campos desconocidos.** Una plantilla con `schemaVersion` desconocida es `incompatible`
   (un resultado), nunca un error que tumbe el catálogo entero.
+- **Excepción prepublicación R2 (decidida el 2026-12-13, aplicada el 2026-12-15):** retirar
+  `.creative-ink-meta` del bundle corrige v1 antes de su primera publicación. No cambia la forma de ningún JSON y
+  conserva `schemaVersion: 1`; Creative-Ink recibe el contrato nuevo solo al avanzar su commit fijo al cierre de S1.
 
 ## 2. Convenciones generales
 
@@ -342,7 +345,6 @@ ensayo-1.0.0.zip
     ├── template.json           ← manifiesto del repositorio sin $schema (sin dist)
     ├── LICENSE
     ├── README.md
-    ├── .creative-ink-meta      ← {"version": 1, "mainFile": "<entry>"}: lo genera inkt bundle
     ├── main.tex                ← todo lo que había en src/
     ├── Latex/ink/<componente>/… ← componentes declarados, copiados de shared/<componente>/ (p. ej.
     │                              Latex/ink/motor/ink-motor.tex); src/ no puede usar Latex/ink/
@@ -354,10 +356,10 @@ ensayo-1.0.0.zip
 | B1 | Una sola carpeta raíz, igual al `id` del manifiesto que contiene |
 | B2 | Cada entrada, sin la carpeta raíz, es una ruta local con `/` como separador: sin `/` inicial, sin `.` ni `..` como segmento, y **cada segmento cumple `^[A-Za-z0-9._-]+$`** (como V31). Así `C:` y `\` se rechazan en cualquier sistema, no solo en Windows. Además se comprueba `filepath.IsLocal` sobre la ruta convertida al sistema |
 | B3 | Sin enlaces simbólicos ni entradas que no sean archivos o carpetas normales |
-| B4 | Archivos permitidos: extensiones `tex sty cls bst bib bbx cbx lbx cfg def md txt json png jpg jpeg pdf eps svg otf ttf` (en minúsculas) y los nombres exactos `LICENSE` y `.creative-ink-meta`. Cualquier otro (incluidos `.latexmkrc`, `latexmkrc`, `Makefile` y `*.sh`) se rechaza. Los nombres de rc de latexmk se rechazan **sin distinguir mayúsculas** (`.LATEXMKRC` es el mismo archivo en macOS y Windows) |
+| B4 | Archivos permitidos: extensiones `tex sty cls bst bib bbx cbx lbx cfg def md txt json png jpg jpeg pdf eps svg otf ttf` (en minúsculas) y el nombre exacto `LICENSE`. Cualquier otro (incluidos `.creative-ink-meta`, `.latexmkrc`, `latexmkrc`, `Makefile` y `*.sh`) se rechaza. Los nombres de rc de latexmk se rechazan **sin distinguir mayúsculas** (`.LATEXMKRC` es el mismo archivo en macOS y Windows) |
 | B5 | Como máximo 2000 archivos y 200 MB descomprimidos; ningún archivo **de 1 MB o más** con una relación de compresión mayor que 100:1 (bomba zip; un archivo pequeño de espacios en blanco supera esa relación sin ser un ataque). Al extraer, ningún archivo puede ocupar más de lo que declara el zip: se lee como mucho el tamaño declarado |
-| B6 | Contiene `template.json`, `LICENSE`, `README.md`, `.creative-ink-meta` y el `entry`. `template.json` coincide en `id` y `version` con el índice. `LICENSE` lo genera `inkt bundle`: los textos de `LICENSES/<identificador>.txt` de cada identificador de `license`, en el orden de la expresión, separados por una línea en blanco |
-| B7 | `.creative-ink-meta` tiene exactamente `version: 1` y `mainFile` igual al `entry`. La configuración del proyecto (motor, etc.) la escribe Creative-Ink, no el bundle |
+| B6 | Contiene `template.json`, `LICENSE`, `README.md` y el `entry`. `template.json` coincide en `id` y `version` con el índice. `LICENSE` lo genera `inkt bundle`: los textos de `LICENSES/<identificador>.txt` de cada identificador de `license`, en el orden de la expresión, separados por una línea en blanco |
+| B7 | `.creative-ink-meta` está **prohibido** en el bundle, igual que `.latexmkrc`. El archivo principal sale exclusivamente de `template.json.entry`; `SafeExtract.Result.MainFile` devuelve ese valor. Creative-Ink escribe su propio meta después de verificar y extraer, con el origen del catálogo y la configuración del proyecto |
 | B8 | Reproducible: entradas ordenadas por ruta, fecha fija `2000-01-01T00:00:00Z`, método Deflate. Mismo contenido → mismo `sha256` en cualquier sistema **con la misma versión de Go** (la salida de Deflate puede cambiar entre versiones; por eso el hash se calcula al publicar y viaja en el catálogo firmado, nunca se recalcula en el cliente) |
 | B9 | El `sha256` se verifica sobre el zip completo **antes** de extraer |
 | B10 | Ningún par de entradas difiere solo en mayúsculas (`a.tex` y `A.tex`): en macOS y Windows una sobrescribiría a la otra al extraer. Se rechaza como ruta insegura |
@@ -441,7 +443,7 @@ Cada error se reporta **una sola vez, en su regla**: un `id` que ya viola V03 no
 |--------|-------|
 | V30 | Existen `README.md`, `CHANGELOG.md` (con un encabezado `## <version>`) y `src/` |
 | V31 | Nombres de archivo y carpeta en `src/`: `^[A-Za-z0-9._-]+$` por segmento, y sin dos rutas que difieran solo en mayúsculas (B10) |
-| V32 | Archivos de `src/` permitidos por B4 (sin `LICENSE` ni `.creative-ink-meta`: los añade `inkt bundle`) |
+| V32 | Archivos de `src/` permitidos por B4 (sin `LICENSE`, que lo añade `inkt bundle`, ni `.creative-ink-meta`, que está prohibido) |
 | V33 | Sin enlaces simbólicos |
 | V34 | Límites de B5 (contando los componentes resueltos) |
 | V35 | Sin rutas que salgan de la plantilla en `\input`, `\include`, `\includegraphics`, `\graphicspath`, `\bibliography`, fuera de comentarios (`% !TeX root = ../main.tex` está permitido) |
@@ -470,18 +472,18 @@ Tipados, comparables con `errors.Is` o `errors.As`:
 | `ErrChecksum` | El `sha256` del zip descargado no coincide |
 | `ErrTooLarge` | Se supera un límite (índice, manifiesto, bundle, archivos, relación de compresión) |
 | `ErrUnsafePath` | Una entrada del zip viola B2 o B3 |
-| `ErrForbiddenFile` | Una entrada del zip viola B4 |
-| `ErrBundleLayout` | Se viola B1, B6 o B7 |
+| `ErrForbiddenFile` | Una entrada del zip viola B4 o B7 |
+| `ErrBundleLayout` | Se viola B1 o B6 |
 | `ErrDestExists` | El destino existe y no está vacío |
 | `ErrSignature` | Un JSON de un catálogo firmado no tiene `.sig`, la firma no es válida o su `keyId` es desconocido (§7.1) |
 | `*params.Error` | Errores por campo de §4.3 |
 
 ## 14. Cambios respecto al borrador v0 (`docs/integracion-creative-ink.md` §4)
 
-- `.creative-ink-meta` **lo genera `inkt bundle`** a partir de `entry` (no se escribe en `src/`) y solo lleva
-  `version` y `mainFile`.
-- Se añaden `versions.json` (§6), la regla de resolución de URLs relativas (§2) y los nombres de archivo exactos
-  permitidos (`LICENSE`, `.creative-ink-meta`).
+- ~~`.creative-ink-meta` lo genera `inkt bundle` a partir de `entry`.~~ **Sustituido el 2026-12-15 (R2):** está
+  prohibido en el bundle; Creative-Ink escribe el suyo después de extraer y el archivo principal sale de `entry`.
+- Se añaden `versions.json` (§6), la regla de resolución de URLs relativas (§2) y el nombre de archivo exacto
+  permitido `LICENSE`.
 - Tipos de parámetro precisados (§4.2), códigos de error de resolución (§4.3) y macros reservadas (§4.4).
 - `ink-params.tex` con formato exacto y cabecera fija (§10).
 - Bundle reproducible (B8) y protección contra bombas zip (B5).
@@ -504,6 +506,8 @@ Tipados, comparables con `errors.Is` o `errors.As`:
   - **B8:** el `sha256` es reproducible con la misma versión de Go.
   - **B11:** `SafeExtract` también rechaza `shellEscape`.
   - **Extensiones:** se comparan exactas y en minúsculas (`figura.PNG` no vale; se renombra).
+- (2026-12-15, R2) `.creative-ink-meta` deja de formar parte del bundle y se rechaza con `ErrForbiddenFile`.
+  `bundle.Build` no lo genera y `SafeExtract` obtiene `MainFile` de `template.json.entry`.
 - (2026-11-15) Solicitud de Creative-Ink: **vista previa en PDF** (`previewPdf`, §6.1).
   - **Dónde va:** en el manifiesto publicado y en el índice, como bloque opcional y compatible (no sube
     `schemaVersion`).

@@ -17,8 +17,8 @@ tools/fixtures/data/
 ├── invalid/
 │   ├── manifests.json    ← un caso por regla V01–V20 (JSON Merge Patch sobre ok-minima)
 │   └── folders.json      ← un caso por regla V30–V39 (operaciones sobre una copia de ok-minima)
-└── bundles/cases.json    ← 16 zips válidos y maliciosos que construye el test (zip slip, enlaces, .latexmkrc en
-                            cualquier forma, colisión por mayúsculas, bomba…)
+└── bundles/cases.json    ← 17 zips válidos y maliciosos que construye el test (zip slip, enlaces, .latexmkrc y
+                            .creative-ink-meta, colisión por mayúsculas, bomba…)
 ```
 
 ## Por qué no hay zips ni casos rotos guardados en git

@@ -18,9 +18,9 @@ var (
 	ErrTooLarge = errors.New("se superó un límite de tamaño")
 	// ErrUnsafePath: a bundle entry breaks rule B2 or B3 (path or symlink).
 	ErrUnsafePath = errors.New("ruta insegura en el bundle")
-	// ErrForbiddenFile: a bundle entry breaks rule B4 (file not allowed).
+	// ErrForbiddenFile: a bundle entry breaks rule B4 or B7 (file not allowed).
 	ErrForbiddenFile = errors.New("archivo no permitido en el bundle")
-	// ErrBundleLayout: the bundle breaks rule B1, B6 or B7.
+	// ErrBundleLayout: the bundle breaks rule B1 or B6.
 	ErrBundleLayout = errors.New("estructura de bundle inválida")
 	// ErrDestExists: the destination exists and is not empty.
 	ErrDestExists = errors.New("el destino ya existe y no está vacío")

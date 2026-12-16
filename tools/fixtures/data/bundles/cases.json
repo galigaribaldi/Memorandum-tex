@@ -79,7 +79,12 @@
       ],
       "expect": "ErrBundleLayout"
     },
-    { "name": "sin-meta.zip", "from": "../templates/prueba/ok-minima", "omit": ["ok-minima/.creative-ink-meta"], "expect": "ErrBundleLayout" },
+    { "name": "sin-meta.zip", "from": "../templates/prueba/ok-minima", "expect": "ok" },
+    {
+      "name": "con-meta.zip", "from": "../templates/prueba/ok-minima",
+      "entries": [{ "path": "ok-minima/.creative-ink-meta", "content": "{\"version\":1,\"mainFile\":\"main.tex\"}\n" }],
+      "expect": "ErrForbiddenFile"
+    },
     { "name": "sin-licencia.zip", "from": "../templates/prueba/ok-minima", "omit": ["ok-minima/LICENSE"], "expect": "ErrBundleLayout" },
     { "name": "raiz-distinta-del-id.zip", "from": "../templates/prueba/ok-minima", "rename": "otra", "expect": "ErrBundleLayout" },
     {

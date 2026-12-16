@@ -12,7 +12,7 @@ esta skill, ganan ellos.
 - Esquemas: `schema/template.schema.json`, `index.schema.json`, `versions.schema.json`, `pack.schema.json`.
 - Librería: módulo `github.com/galigaribaldi/Memorandum-tex/tools` (`go 1.22`, solo biblioteca estándar; `go` ≤ la
   versión del `go.mod` de Creative-Ink, hoy 1.26). Estado de cada paquete: `docs/integracion-creative-ink.md` §5.2
-  (✅ `contract`, `params`, `compat`; ⏳ `bundle`, `catalogtest`, `client`, `cmd/inkt`).
+  (✅ `contract`, `params`, `compat`, `bundle`; ⏳ `catalogtest`, `client`, `cmd/inkt`).
 - Fixtures: `tools/fixtures/data/` (incrustados con `embed.FS` en el paquete `tools/fixtures`), ver su README.
 - Errores compartidos: todos en `tools/pkg/contract/errors.go` (`contract.Err*`); ningún paquete define los suyos.
 - Consumidor: Creative-Ink (`/Users/hcabrera/Documents/Personal_Documents/Creative-Ink`). Relevante allí:
@@ -66,6 +66,8 @@ informe.
   `filepath`. Mezclarlas rompe en Windows.
 - **Zip slip:** valida cada entrada con `filepath.IsLocal` después de quitar la carpeta raíz `<id>/`; rechaza enlaces
   simbólicos por el modo del `FileHeader`.
+- **Meta de Creative-Ink:** `.creative-ink-meta` está prohibido en fuentes y bundles. Creative-Ink lo escribe después;
+  `SafeExtract.Result.MainFile` sale de `template.json.entry`.
 - **`sha256` antes de extraer**, sobre el archivo descargado completo, nunca mientras se extrae.
 - **`EscapeTeX` de `pkg/params` debe coincidir con `core.EscapeTeX` de Creative-Ink:** mantén un test con casos
   compartidos (`\ { } $ & # ^ _ % ~`).

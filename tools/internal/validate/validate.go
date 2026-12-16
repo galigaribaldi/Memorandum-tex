@@ -279,8 +279,10 @@ func whyForbidden(name string) string {
 	switch {
 	case contract.IsLatexmkrc(name):
 		return "un .latexmkrc es código Perl que latexmk ejecuta"
-	case name == contract.LicenseFileName || name == contract.MetaFileName:
+	case name == contract.LicenseFileName:
 		return "lo genera inkt bundle"
+	case name == ".creative-ink-meta":
+		return "lo escribe Creative-Ink después de extraer; está prohibido en la plantilla y el bundle"
 	case strings.HasPrefix(name, "."):
 		return "archivo oculto"
 	default:

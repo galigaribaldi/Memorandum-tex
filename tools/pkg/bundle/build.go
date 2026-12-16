@@ -1,5 +1,5 @@
 // Package bundle builds, verifies and safely extracts template bundles
-// (docs/contrato-plantillas.md §9, rules B1–B10).
+// (docs/contrato-plantillas.md §9, rules B1–B11).
 //
 // Build and WriteZip are used by inkt and by catalogtest. VerifySHA256 and
 // SafeExtract are what Creative-Ink calls on a downloaded zip: SafeExtract
@@ -86,12 +86,6 @@ func Collect(opt BuildOptions) ([]Entry, *contract.Manifest, error) {
 		return nil, nil, fmt.Errorf("%w: falta README.md", contract.ErrBundleLayout)
 	}
 	add("README.md", readme)
-
-	meta, _ := json.MarshalIndent(struct {
-		Version  int    `json:"version"`
-		MainFile string `json:"mainFile"`
-	}{1, m.Entry}, "", "  ")
-	add(contract.MetaFileName, append(meta, '\n'))
 
 	src := filepath.Join(opt.TemplateDir, "src")
 	err = walkFiles(src, func(rel string, data []byte) error {

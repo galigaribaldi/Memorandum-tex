@@ -88,6 +88,8 @@ Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.code
   `\providecommand`). Al revés, el parámetro nunca gana. Este es el origen del bug del `COLOR` en el Makefile antiguo.
 - **Creative-Ink confía en el `.latexmkrc` de las plantillas propias:** una plantilla descargada nunca debe traer uno
   (el validador lo rechaza, también como `.LATEXMKRC`).
+- **`.creative-ink-meta` no viaja en el bundle (R2):** está prohibido como `.latexmkrc`. Creative-Ink escribe el suyo
+  después de extraer; `MainFile` sale siempre de `template.json.entry`.
 - **`--shell-escape` está prohibido en v1** (MAP decisión 15). "Requiere confianza" no protege: en Creative-Ink una
   carpeta sin `.latexmkrc` ya es de confianza. Nada de externalización de TikZ, `minted` ni `\write18`.
 - **Nombres que solo difieren en mayúsculas** (`a.tex` y `A.tex`) se sobrescriben en macOS y Windows: se rechazan.

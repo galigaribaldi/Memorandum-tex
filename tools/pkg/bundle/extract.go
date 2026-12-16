@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -91,7 +90,7 @@ func SafeExtractFile(ctx context.Context, zipPath, dest string, opt ExtractOptio
 	return SafeExtract(ctx, f, info.Size(), dest, opt)
 }
 
-// SafeExtract checks the whole bundle (B1–B7, B10) and only then extracts it
+// SafeExtract checks the whole bundle (B1–B7, B10–B11) and only then extracts it
 // into dest, without its root folder. Files go first to a temporary folder
 // next to dest that is renamed at the end, so a failure or a cancellation
 // never leaves a half-extracted template. dest must not exist or be empty.
@@ -227,7 +226,7 @@ func check(zr *zip.Reader, opt ExtractOptions) (*plan, error) {
 	}
 
 	// B6: the required files, and a manifest that matches the root and the index.
-	for _, req := range []string{"template.json", contract.LicenseFileName, "README.md", contract.MetaFileName} {
+	for _, req := range []string{"template.json", contract.LicenseFileName, "README.md"} {
 		if byRel[req] == nil {
 			return nil, fmt.Errorf("%w: falta %s", contract.ErrBundleLayout, req)
 		}
@@ -250,20 +249,6 @@ func check(zr *zip.Reader, opt ExtractOptions) (*plan, error) {
 		return nil, fmt.Errorf("%w: falta el archivo principal %s", contract.ErrBundleLayout, m.Entry)
 	case m.Build.ShellEscape: // defense in depth: compat blocks it before downloading
 		return nil, fmt.Errorf("%w: la plantilla pide --shell-escape, prohibido en v1", contract.ErrForbiddenFile)
-	}
-
-	// B7: .creative-ink-meta is exactly {version: 1, mainFile: entry}.
-	raw, err := readSmall(byRel[contract.MetaFileName], 4<<10)
-	if err != nil {
-		return nil, err
-	}
-	var meta map[string]json.RawMessage
-	var version int
-	var mainFile string
-	if json.Unmarshal(raw, &meta) != nil || len(meta) != 2 ||
-		json.Unmarshal(meta["version"], &version) != nil || json.Unmarshal(meta["mainFile"], &mainFile) != nil ||
-		version != 1 || mainFile != m.Entry {
-		return nil, fmt.Errorf("%w: %s debe ser {\"version\": 1, \"mainFile\": %q}", contract.ErrBundleLayout, contract.MetaFileName, m.Entry)
 	}
 
 	sort.Slice(files, func(i, j int) bool { return files[i].rel < files[j].rel })

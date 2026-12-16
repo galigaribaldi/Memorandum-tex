@@ -83,7 +83,8 @@ https://github.com/galigaribaldi/Memorandum-tex/releases/download/<id>-v<version
 > implementes a partir de esta sección:** se conserva solo como contexto del análisis y sus ejemplos tienen valores
 > viejos (`"license": "MIT"`, `shellEscape` como opción). Las diferencias están en §14 del contrato. Las que más
 > afectan a Creative-Ink:
-> - **Bundle:** `.creative-ink-meta` lo genera el bundle con solo `version` y `mainFile`.
+> - **Bundle:** desde R2, `.creative-ink-meta` está prohibido; Creative-Ink lo escribe después de extraer y toma el
+>   archivo principal de `template.json.entry`.
 > - **Versiones:** existe `versions.json`.
 > - **Errores de parámetros:** tienen códigos estables (`unknown`, `required`, `type`, `enum`, `length`, `items`).
 > - **Rutas del zip:** se rechazan `C:`, `\` y las colisiones por mayúsculas en todos los sistemas.
@@ -224,7 +225,6 @@ ensayo-1.0.0.zip
     ├── template.json          ← manifiesto de §4.1 (sin "dist")
     ├── LICENSE
     ├── README.md              ← uso, parámetros, modos
-    ├── .creative-ink-meta     ← {"version":1,"mainFile":"main.tex"}: lo que ya entiende CreateProjectFromTemplate
     ├── main.tex
     ├── Latex/…                ← preámbulo de la plantilla
     ├── Latex/ink/…            ← componentes compartidos ya resueltos (motor, paletas, institución, logos)
@@ -236,7 +236,7 @@ ensayo-1.0.0.zip
   van dentro. No hay punteros de Git LFS.
 - **Prohibido en el bundle** (lo rechazan el validador al publicar y la librería al extraer):
   - `.latexmkrc`/`latexmkrc`, enlaces simbólicos, rutas absolutas o con `..`;
-  - archivos ocultos salvo `.creative-ink-meta`;
+  - archivos ocultos, incluido `.creative-ink-meta` (Creative-Ink escribe el suyo después de extraer);
   - extensiones fuera de la lista permitida: `tex sty cls bst bib bbx cbx lbx cfg def md txt json png jpg jpeg pdf
     eps svg otf ttf`.
 - **Límites:** 2000 archivos y 200 MB descomprimidos, los mismos que `copyTemplate`.
@@ -348,7 +348,8 @@ res, err := bundle.SafeExtractFile(ctx, zipPath, dest, bundle.ExtractOptions{
 // Sobre el destino:
 // - debe no existir o estar vacío; si no, contract.ErrDestExists y no se toca nada;
 // - se extrae en una carpeta temporal hermana y se renombra al final: un fallo o un ctx cancelado no dejan nada;
-// - ya trae .creative-ink-meta {version, mainFile}, LICENSE (MIT-0), README.md y template.json (sin $schema).
+// - trae LICENSE (MIT-0), README.md y template.json (sin $schema); MainFile sale de template.json.entry;
+// - no trae .creative-ink-meta: Creative-Ink escribe el suyo después de extraer.
 // Errores: contract.ErrUnsafePath | ErrForbiddenFile | ErrBundleLayout | ErrTooLarge | ErrDestExists | ctx.Err()
 ```
 
@@ -537,17 +538,17 @@ tools/fixtures/data/
 ├── packs/prueba.json
 ├── params/{escape-cases.json, resolve-cases.json, ok-minima.*.ink-params.tex}
 ├── invalid/{manifests.json, folders.json}               ← un caso por regla V01–V39
-└── bundles/cases.json                                   ← 16 zips: válido, checksum, zip slip, C:, \, enlace,
-                                                            .latexmkrc (también en mayúsculas), colisión por
-                                                            mayúsculas, script, dos raíces, sin meta, sin LICENSE,
-                                                            raíz distinta del id, bomba
+└── bundles/cases.json                                   ← 17 zips: válidos sin meta, checksum, zip slip, C:, \,
+                                                            enlace, .creative-ink-meta prohibido, .latexmkrc
+                                                            (también en mayúsculas), colisión por mayúsculas,
+                                                            script, dos raíces, sin LICENSE, raíz distinta, bomba
 ```
 
 - **Los zips no se guardan en git:** se construyen en los tests con fecha fija, así que el `sha256` es reproducible
   en los tres sistemas.
 - **Catálogo servible (⏳ M2, decidido el 2026-11-11):** no habrá una carpeta generada en git.
   - **Qué es:** el paquete `tools/pkg/catalogtest` construye el catálogo completo en una carpeta temporal (índice,
-    manifiestos publicados, `versions.json`, paquetes, los 16 zips y sus `.sig`) y devuelve un `httptest.Server`.
+    manifiestos publicados, `versions.json`, paquetes, los 17 zips y sus `.sig`) y devuelve un `httptest.Server`.
   - **Firma de prueba:** firma el catálogo con una **clave efímera** generada en cada test y expone su clave pública,
     para que Creative-Ink pruebe también los casos de firma ausente o alterada.
   - **Para qué sirve:** con él, Creative-Ink prueba `ci templates …` de punta a punta sin red, llamándolo desde sus
@@ -683,7 +684,7 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 
 | Solicitud | Puntos de esta sección | Estado |
 |-----------|-------------------------|--------|
-| R2 | 1 | abierta |
+| R2 | 1 | en curso (S1) |
 | R3 | 7–8 | abierta |
 | R4 | 6 | abierta |
 | R5 | 9: catálogo, firma, antirretroceso, revocación y validadores | abierta |
@@ -691,12 +692,11 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 | R7 | M2 paso 8 (`cmd/inkt`); no nace de un punto numerado | abierta |
 | R8 | 3 y 5 | abierta |
 
-1. **R2 · Sin `.creative-ink-meta` en el bundle (abierta; decidido el 2026-12-13).** Hoy el bundle lo **exige** (`build.go`,
-   `extract.go` B6/B7: "exactamente `{version, mainFile}`"). Pasa a estar **prohibido**, como `.latexmkrc`: Creative-Ink
-   escribe el suyo (archivo principal + origen del catálogo). El archivo principal sale del manifiesto
-   (`build.main` o equivalente). Hay que actualizar el contrato (B6/B7 y la lista de archivos permitidos),
-   `bundle.Build`, `SafeExtract`, `bundles/cases.json` (el caso "sin meta" pasa a ser el válido y "con meta" a
-   rechazado) y los fixtures.
+1. **R2 · Sin `.creative-ink-meta` en el bundle (en curso; decidido el 2026-12-13).** El bundle deja de generarlo y
+   exigirlo; pasa a estar **prohibido**, como `.latexmkrc`, y `SafeExtract` lo devuelve como `ErrForbiddenFile`.
+   Creative-Ink escribe el suyo (archivo principal + origen del catálogo). El archivo principal sale de
+   `template.json.entry`; `SafeExtract.Result.MainFile` devuelve ese valor. El caso `sin-meta` es válido y `con-meta`
+   se rechaza.
 2. **R6 · Ruta de lo descargado (abierta):** §12.2.1 reescrita (maestra en el repositorio, zip verificado en la caché privada).
    `client` debe **devolver o conservar el zip verificado** y ofrecer una función que compruebe una carpeta ya
    extraída contra él (lista de archivos y `sha256` de cada uno).
@@ -818,3 +818,10 @@ No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el m
     (una sola versión local).
   - **Nueva §12.5:** sin `.creative-ink-meta` en el bundle, `DIR=` filtrado por Creative-Ink, `source.id` informativo,
     V39 en `SafeExtract`, fixture `>=2.0.0`, `compat` con detección fallida y lo pendiente para `catalogtest`/`client`.
+- **2026-12-15 (S1-R2, en curso hasta el commit humano):**
+  - **Bundle:** `bundle.Build` deja de generar `.creative-ink-meta`; B4/B7 y `SafeExtract` lo rechazan con
+    `ErrForbiddenFile`.
+  - **Archivo principal:** `SafeExtract.Result.MainFile` sale exclusivamente de `template.json.entry`.
+  - **Fixtures:** `sin-meta` es válido, `con-meta` se rechaza; 17 casos de bundle.
+  - **API exportada:** se elimina `contract.MetaFileName`; las firmas de `bundle` no cambian.
+  - **Verificación:** `gofmt -l .`, `go vet ./...`, `GOOS=linux/windows go vet ./...` y `go test -race ./...` en verde.
