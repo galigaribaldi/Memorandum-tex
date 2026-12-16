@@ -92,6 +92,8 @@ Codex las refleja en `AGENTS.md` y añade defensa en profundidad mediante `.code
   después de extraer; `MainFile` sale siempre de `template.json.entry`.
 - **`--shell-escape` está prohibido en v1** (MAP decisión 15). "Requiere confianza" no protege: en Creative-Ink una
   carpeta sin `.latexmkrc` ya es de confianza. Nada de externalización de TikZ, `minted` ni `\write18`.
+  `SafeExtract` aplica V39 a cada `.tex`, `.sty` y `.cls` antes de escribir; el detector compartido está en
+  `contract.ForbiddenShellEscapeLines` y no considera los comentarios LaTeX.
 - **Nombres que solo difieren en mayúsculas** (`a.tex` y `A.tex`) se sobrescriben en macOS y Windows: se rechazan.
   En macOS (APFS no distingue mayúsculas) el test de carpeta de ese caso se omite; B10 de los bundles sí se prueba.
 - **La lista de archivos permitidos vive solo en `contract/files.go`:** validación y extracción la comparten. No la

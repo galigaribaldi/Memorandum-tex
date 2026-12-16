@@ -251,6 +251,21 @@ func check(zr *zip.Reader, opt ExtractOptions) (*plan, error) {
 		return nil, fmt.Errorf("%w: la plantilla pide --shell-escape, prohibido en v1", contract.ErrForbiddenFile)
 	}
 
+	// B11: do not trust the declaration alone. Scan every LaTeX source while
+	// the operation is still read-only, before SafeExtract creates its temp dir.
+	for _, f := range files {
+		if !contract.IsLaTeXSource(path.Base(f.rel)) {
+			continue
+		}
+		data, err := readSmall(f.zf, lim.MaxBytes)
+		if err != nil {
+			return nil, err
+		}
+		if lines := contract.ForbiddenShellEscapeLines(data); len(lines) != 0 {
+			return nil, fmt.Errorf("%w: %s:%d necesita --shell-escape, prohibido en v1", contract.ErrForbiddenFile, f.rel, lines[0])
+		}
+	}
+
 	sort.Slice(files, func(i, j int) bool { return files[i].rel < files[j].rel })
 	return &plan{m: m, files: files}, nil
 }

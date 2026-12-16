@@ -479,9 +479,9 @@ estado.
 3. **Sin `--shell-escape`:** las plantillas con `shellEscape: true` se **bloquean** (`compat` devuelve `blocked`).
    La regla de confianza de Creative-Ink no sirve aquí, porque una carpeta sin `.latexmkrc` ya es de confianza.
    **La barrera real es Creative-Ink** (decisión del 2026-11-15): compila **todo** proyecto del catálogo (oficial o de
-   terceros, reconocido por su origen en `.creative-ink-meta`) con `-no-shell-escape`. `compat` y `SafeExtract` solo
-   miran el campo declarado `shellEscape`; un bundle de terceros con `\write18` y `shellEscape: false` hoy pasa
-   (V39 solo se aplica a las carpetas de este repositorio, ver §12.5).
+   terceros, reconocido por su origen en `.creative-ink-meta`) con `-no-shell-escape`. `compat` mira el campo
+   declarado `shellEscape`; como defensa adicional, `SafeExtract` también aplica V39 al contenido de todos los
+   `.tex`, `.sty` y `.cls` del bundle antes de escribir (ver §12.5).
 4. **Nada se ejecuta al descargar ni al crear el proyecto.** Un proyecto creado desde el catálogo **no se compila
    automáticamente al crearse** (por defecto), aunque `compile.auto` esté activado. Creative-Ink muestra un aviso: se
    compila a mano (⌘S, botón Compilar o `ci compile …`) o se activa la compilación automática para ese proyecto
@@ -538,17 +538,17 @@ tools/fixtures/data/
 ├── packs/prueba.json
 ├── params/{escape-cases.json, resolve-cases.json, ok-minima.*.ink-params.tex}
 ├── invalid/{manifests.json, folders.json}               ← un caso por regla V01–V39
-└── bundles/cases.json                                   ← 17 zips: válidos sin meta, checksum, zip slip, C:, \,
+└── bundles/cases.json                                   ← 21 zips: válidos sin meta, checksum, zip slip, C:, \,
                                                             enlace, .creative-ink-meta prohibido, .latexmkrc
                                                             (también en mayúsculas), colisión por mayúsculas,
-                                                            script, dos raíces, sin LICENSE, raíz distinta, bomba
+                                                            V39, script, dos raíces, sin LICENSE, raíz distinta, bomba
 ```
 
 - **Los zips no se guardan en git:** se construyen en los tests con fecha fija, así que el `sha256` es reproducible
   en los tres sistemas.
 - **Catálogo servible (⏳ M2, decidido el 2026-11-11):** no habrá una carpeta generada en git.
   - **Qué es:** el paquete `tools/pkg/catalogtest` construye el catálogo completo en una carpeta temporal (índice,
-    manifiestos publicados, `versions.json`, paquetes, los 17 zips y sus `.sig`) y devuelve un `httptest.Server`.
+    manifiestos publicados, `versions.json`, paquetes, los 21 zips y sus `.sig`) y devuelve un `httptest.Server`.
   - **Firma de prueba:** firma el catálogo con una **clave efímera** generada en cada test y expone su clave pública,
     para que Creative-Ink pruebe también los casos de firma ausente o alterada.
   - **Para qué sirve:** con él, Creative-Ink prueba `ci templates …` de punta a punta sin red, llamándolo desde sus
@@ -684,15 +684,15 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 
 | Solicitud | Puntos de esta sección | Estado |
 |-----------|-------------------------|--------|
-| R2 | 1 | en curso (S1) |
+| R2 | 1 | entregada (`f62bc67`) |
 | R3 | 7–8 | abierta |
-| R4 | 6 | abierta |
+| R4 | 6 | en curso (S1) |
 | R5 | 9: catálogo, firma, antirretroceso, revocación y validadores | abierta |
 | R6 | 2 y 9: cliente, caché y verificación | abierta |
 | R7 | M2 paso 8 (`cmd/inkt`); no nace de un punto numerado | abierta |
 | R8 | 3 y 5 | abierta |
 
-1. **R2 · Sin `.creative-ink-meta` en el bundle (en curso; decidido el 2026-12-13).** El bundle deja de generarlo y
+1. **R2 · Sin `.creative-ink-meta` en el bundle (entregada en `f62bc67`; decidido el 2026-12-13).** El bundle deja de generarlo y
    exigirlo; pasa a estar **prohibido**, como `.latexmkrc`, y `SafeExtract` lo devuelve como `ErrForbiddenFile`.
    Creative-Ink escribe el suyo (archivo principal + origen del catálogo). El archivo principal sale de
    `template.json.entry`; `SafeExtract.Result.MainFile` devuelve ese valor. El caso `sin-meta` es válido y `con-meta`
@@ -705,9 +705,9 @@ Seguimiento del Sprint S1 (el commit se anota cuando el programador entrega cada
 4. **Sin solicitud a Memorandum-tex · No compilar al crear** (decidido el 2026-12-13): por defecto no, con un aviso (ver §8.4).
 5. **R8 · `source.id` es solo informativo (abierta):** la carpeta local de un catálogo de terceros la decide Creative-Ink a partir
    de la URL.
-6. **R4 · `-no-shell-escape` (abierta)** en Creative-Ink para todo proyecto del catálogo (§8.3). Se pide además, como defensa en
-   profundidad, que `SafeExtract` aplique la regla de V39 (`\write18`, minted, externalización de TikZ) a los
-   `.tex`/`.sty`/`.cls` del bundle.
+6. **R4 · `-no-shell-escape` (en curso en S1)** en Creative-Ink para todo proyecto del catálogo (§8.3). Como defensa
+   en profundidad, `SafeExtract` aplica la regla de V39 (`\write18`, minted, externalización de TikZ) a los
+   `.tex`/`.sty`/`.cls` del bundle antes de escribir y devuelve `ErrForbiddenFile`.
 7. **R3 · `requires.creativeInk` (abierta):** Creative-Ink será `1.0.0`. Se pide un fixture con `>=2.0.0` (y un test de `compat` con
    `InkVersion: "1.0.0"`); los ejemplos del contrato pueden pasar a `>=1.0.0`.
 8. **R3 · `compat` con detección fallida (abierta):** con `Env` vacío hoy da `ready`. Se pide distinguir "no detectado" de
@@ -818,10 +818,16 @@ No afecta al catálogo. Se registra aquí porque las respuestas llegaron en el m
     (una sola versión local).
   - **Nueva §12.5:** sin `.creative-ink-meta` en el bundle, `DIR=` filtrado por Creative-Ink, `source.id` informativo,
     V39 en `SafeExtract`, fixture `>=2.0.0`, `compat` con detección fallida y lo pendiente para `catalogtest`/`client`.
-- **2026-12-15 (S1-R2, en curso hasta el commit humano):**
+- **2026-12-15 (S1-R2, entregada en `f62bc67`):**
   - **Bundle:** `bundle.Build` deja de generar `.creative-ink-meta`; B4/B7 y `SafeExtract` lo rechazan con
     `ErrForbiddenFile`.
   - **Archivo principal:** `SafeExtract.Result.MainFile` sale exclusivamente de `template.json.entry`.
   - **Fixtures:** `sin-meta` es válido, `con-meta` se rechaza; 17 casos de bundle.
   - **API exportada:** se elimina `contract.MetaFileName`; las firmas de `bundle` no cambian.
   - **Verificación:** `gofmt -l .`, `go vet ./...`, `GOOS=linux/windows go vet ./...` y `go test -race ./...` en verde.
+- **2026-12-15 (S1-R4, en curso hasta el commit humano):**
+  - **Extracción:** `SafeExtract` revisa V39 en cada `.tex`, `.sty` y `.cls` antes de crear o modificar el destino.
+  - **Regla única:** `contract.ForbiddenShellEscapeLines` sirve tanto a la validación de carpetas como al bundle e
+    ignora comentarios LaTeX.
+  - **Fixtures:** se cubren `\write18`, `minted`, externalización de TikZ y comentarios inocuos; 21 casos de bundle.
+  - **API exportada:** se añade `contract.ForbiddenShellEscapeLines(data []byte) []int`; `bundle` no cambia firmas.

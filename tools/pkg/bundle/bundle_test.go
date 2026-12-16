@@ -107,8 +107,8 @@ func TestBundleCases(t *testing.T) {
 		Cases []bundleCase `json:"cases"`
 	}
 	fixturetest.ReadJSON(t, "bundles/cases.json", &file)
-	if len(file.Cases) != 17 {
-		t.Fatalf("bundles/cases.json tiene %d casos; la documentación dice 17", len(file.Cases))
+	if len(file.Cases) != 21 {
+		t.Fatalf("bundles/cases.json tiene %d casos; la documentación dice 21", len(file.Cases))
 	}
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {

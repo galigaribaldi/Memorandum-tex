@@ -32,11 +32,11 @@ var (
 	}
 	// V35: a path that leaves the template inside a command that loads a file.
 	reOutsidePath = regexp.MustCompile(`\\(input|include|includegraphics|bibliography|graphicspath)\b.*(\.\./|\{\s*/)`)
-	// V39: shell escape and what needs it, and the title markers of Creative-Ink.
-	reShellEscape = regexp.MustCompile(`\\tikzexternalize|\\usetikzlibrary\{[^}]*\bexternal\b|\{minted\}|\\write18|\\ShellEscape`)
-	reMarker      = regexp.MustCompile(`\{\{TIT(ULO|LE)\}\}`)
-	reInkParams   = regexp.MustCompile(`\\InputIfFileExists\{ink-params(\.tex)?\}`)
-	reProvide     = regexp.MustCompile(`\\providecommand\*?\{?\\([A-Za-z]+)`)
+	// V39: title markers of Creative-Ink. Shell-escape constructs are detected
+	// by contract.ForbiddenShellEscapeLines, shared with bundle.SafeExtract.
+	reMarker    = regexp.MustCompile(`\{\{TIT(ULO|LE)\}\}`)
+	reInkParams = regexp.MustCompile(`\\InputIfFileExists\{ink-params(\.tex)?\}`)
+	reProvide   = regexp.MustCompile(`\\providecommand\*?\{?\\([A-Za-z]+)`)
 )
 
 // Folder validates the template at dir (templates/<categoria>/<id>/). The
@@ -196,6 +196,11 @@ func (s *scan) text(p, rel, name string) {
 		s.add("V38", rel, bytes.Count(data[:bytes.IndexByte(data, '\r')], []byte{'\n'})+1, "tiene fin de línea CRLF; usa LF")
 	}
 	latex := contract.IsLaTeXSource(name)
+	if latex {
+		for _, line := range contract.ForbiddenShellEscapeLines(data) {
+			s.add("V39", rel, line, "necesita --shell-escape (ejecutar comandos del sistema), prohibido en v1")
+		}
+	}
 	for i, line := range strings.Split(string(data), "\n") {
 		if reMarker.MatchString(line) {
 			s.add("V39", rel, i+1, "usa {{TITULO}}/{{TITLE}}: el título es un parámetro con fromProjectName")
@@ -206,9 +211,6 @@ func (s *scan) text(p, rel, name string) {
 		code := stripComment(line)
 		if reOutsidePath.MatchString(code) {
 			s.add("V35", rel, i+1, "carga un archivo fuera de la plantilla (../ o ruta absoluta)")
-		}
-		if reShellEscape.MatchString(code) {
-			s.add("V39", rel, i+1, "necesita --shell-escape (ejecutar comandos del sistema), prohibido en v1")
 		}
 		for _, mm := range reProvide.FindAllStringSubmatch(code, -1) {
 			s.macros[mm[1]] = true

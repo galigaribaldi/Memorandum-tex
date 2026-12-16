@@ -68,6 +68,9 @@ informe.
   simbólicos por el modo del `FileHeader`.
 - **Meta de Creative-Ink:** `.creative-ink-meta` está prohibido en fuentes y bundles. Creative-Ink lo escribe después;
   `SafeExtract.Result.MainFile` sale de `template.json.entry`.
+- **V39 en bundles:** `SafeExtract` debe inspeccionar todos los `.tex`, `.sty` y `.cls` antes de escribir y devolver
+  `contract.ErrForbiddenFile` si `contract.ForbiddenShellEscapeLines` detecta código activo que requiere
+  `--shell-escape`. No dupliques el detector y no marques construcciones que estén en comentarios LaTeX.
 - **`sha256` antes de extraer**, sobre el archivo descargado completo, nunca mientras se extrae.
 - **`EscapeTeX` de `pkg/params` debe coincidir con `core.EscapeTeX` de Creative-Ink:** mantén un test con casos
   compartidos (`\ { } $ & # ^ _ % ~`).

@@ -363,7 +363,7 @@ ensayo-1.0.0.zip
 | B8 | Reproducible: entradas ordenadas por ruta, fecha fija `2000-01-01T00:00:00Z`, método Deflate. Mismo contenido → mismo `sha256` en cualquier sistema **con la misma versión de Go** (la salida de Deflate puede cambiar entre versiones; por eso el hash se calcula al publicar y viaja en el catálogo firmado, nunca se recalcula en el cliente) |
 | B9 | El `sha256` se verifica sobre el zip completo **antes** de extraer |
 | B10 | Ningún par de entradas difiere solo en mayúsculas (`a.tex` y `A.tex`): en macOS y Windows una sobrescribiría a la otra al extraer. Se rechaza como ruta insegura |
-| B11 | Defensa en profundidad: `SafeExtract` rechaza un bundle cuyo `template.json` pida `shellEscape: true` (`ErrForbiddenFile`), aunque `compat` ya lo haya bloqueado antes de descargar |
+| B11 | Defensa en profundidad: antes de escribir, `SafeExtract` rechaza con `ErrForbiddenFile` tanto un bundle cuyo `template.json` pida `shellEscape: true` como cualquier uso activo de V39 (`\write18`, `\ShellEscape`, `minted` o externalización de TikZ) en sus `.tex`, `.sty` y `.cls`. Los comentarios LaTeX no cuentan. `compat` ya bloquea el campo declarado antes de descargar, pero no sustituye esta inspección del contenido |
 
 ## 10. `ink-params.tex`
 
@@ -472,7 +472,7 @@ Tipados, comparables con `errors.Is` o `errors.As`:
 | `ErrChecksum` | El `sha256` del zip descargado no coincide |
 | `ErrTooLarge` | Se supera un límite (índice, manifiesto, bundle, archivos, relación de compresión) |
 | `ErrUnsafePath` | Una entrada del zip viola B2 o B3 |
-| `ErrForbiddenFile` | Una entrada del zip viola B4 o B7 |
+| `ErrForbiddenFile` | Una entrada del zip viola B4, B7 o B11 |
 | `ErrBundleLayout` | Se viola B1 o B6 |
 | `ErrDestExists` | El destino existe y no está vacío |
 | `ErrSignature` | Un JSON de un catálogo firmado no tiene `.sig`, la firma no es válida o su `keyId` es desconocido (§7.1) |
@@ -508,6 +508,8 @@ Tipados, comparables con `errors.Is` o `errors.As`:
   - **Extensiones:** se comparan exactas y en minúsculas (`figura.PNG` no vale; se renombra).
 - (2026-12-15, R2) `.creative-ink-meta` deja de formar parte del bundle y se rechaza con `ErrForbiddenFile`.
   `bundle.Build` no lo genera y `SafeExtract` obtiene `MainFile` de `template.json.entry`.
+- (2026-12-15, R4) `SafeExtract` aplica V39 a todos los `.tex`, `.sty` y `.cls` del bundle antes de escribir. La
+  validación de carpetas y la extracción comparten `contract.ForbiddenShellEscapeLines`, que ignora comentarios.
 - (2026-11-15) Solicitud de Creative-Ink: **vista previa en PDF** (`previewPdf`, §6.1).
   - **Dónde va:** en el manifiesto publicado y en el índice, como bloque opcional y compatible (no sube
     `schemaVersion`).

@@ -85,6 +85,26 @@
       "entries": [{ "path": "ok-minima/.creative-ink-meta", "content": "{\"version\":1,\"mainFile\":\"main.tex\"}\n" }],
       "expect": "ErrForbiddenFile"
     },
+    {
+      "name": "con-write18.zip", "from": "../templates/prueba/ok-minima",
+      "entries": [{ "path": "ok-minima/ataque.tex", "content": "\\immediate\\write18{curl ejemplo.invalid}\n" }],
+      "expect": "ErrForbiddenFile"
+    },
+    {
+      "name": "con-minted.zip", "from": "../templates/prueba/ok-minima",
+      "entries": [{ "path": "ok-minima/codigo.sty", "content": "\\RequirePackage{minted}\n" }],
+      "expect": "ErrForbiddenFile"
+    },
+    {
+      "name": "con-tikz-external.zip", "from": "../templates/prueba/ok-minima",
+      "entries": [{ "path": "ok-minima/clase.cls", "content": "\\usetikzlibrary{babel,external}\n\\tikzexternalize\n" }],
+      "expect": "ErrForbiddenFile"
+    },
+    {
+      "name": "v39-en-comentarios.zip", "from": "../templates/prueba/ok-minima",
+      "entries": [{ "path": "ok-minima/comentarios.tex", "content": "% \\write18{inactivo}\n% \\usepackage{minted}\n% \\tikzexternalize\n" }],
+      "expect": "ok"
+    },
     { "name": "sin-licencia.zip", "from": "../templates/prueba/ok-minima", "omit": ["ok-minima/LICENSE"], "expect": "ErrBundleLayout" },
     { "name": "raiz-distinta-del-id.zip", "from": "../templates/prueba/ok-minima", "rename": "otra", "expect": "ErrBundleLayout" },
     {
